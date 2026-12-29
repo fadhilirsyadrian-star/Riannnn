@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team 2 GNU × IPB — West Java 6th Industry Field Survey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="botanical_fx.js"></script>
+  <style>
+    :root {
+      --ipb-navy: #1D357E;
+      --ipb-blue: #1E408E;
+      --ipb-mid: #2F5BB7;
+      --ipb-soft: #EEF4FC;
+      --ipb-soft-2: #F6F9FE;
+      --ipb-gold: #F2B705;
+      --ink: #0F172A;
+      --muted: #475569;
+      --line: rgba(30, 64, 142, 0.16);
+      --font-head: 'Instrument Serif', Georgia, serif;
+      --font-body: 'IBM Plex Sans', 'Noto Sans KR', system-ui, sans-serif;
+      --font-mono: 'Geist Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0F172A; font-family: var(--font-body); color: var(--ink);
+      user-select: none;
+    }
+    #viewport {
+      position: relative; width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: #0E1726;
+    }
+    #stage {
+      position: relative; width: 1920px; height: 1080px;
+      background: #FFFFFF; overflow: hidden;
+      transform-origin: center center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Official IPB Formal Chrome */
+    .slide {
+      position: absolute; inset: 0; opacity: 0; visibility: hidden;
+      pointer-events: none; background: #FFFFFF;
+    }
+    .slide.active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; }
+
+    .ipb-wave-left {
+      position: absolute; top: 0; left: 0; width: 64px; height: 1080px; z-index: 3; pointer-events: none;
+    }
+    .ipb-wave-right {
+      position: absolute; top: 0; right: 0; width: 64px; height: 1080px; z-index: 3; pointer-events: none;
+    }
+    .ipb-header-logo {
+      position: absolute; top: 34px; right: 56px; z-index: 5;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .ipb-header-logo img { height: 52px; width: auto; }
+    .slide-kicker {
+      position: absolute; top: 44px; left: 96px; z-index: 4;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--ipb-blue);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .slide-kicker::before {
+      content: ""; width: 28px; height: 3px; background: var(--ipb-gold); display: inline-block;
+    }
+    .slide-title {
+      position: absolute; top: 76px; left: 96px; right: 240px; z-index: 4;
+      font-family: var(--font-head); font-size: 56px; font-weight: 400;
+      line-height: 1.06; color: var(--ink);
+    }
+    .slide-title em { color: var(--ipb-blue); font-style: italic; }
+
+    /* Cards & Subtle Crosshair Ticks */
+    .card {
+      position: absolute; background: var(--ipb-soft-2);
+      border: 1.5px solid var(--line); border-radius: 18px;
+      padding: 26px 28px; overflow: hidden;
+    }
+    .card.white { background: #FFFFFF; }
+    .card.blue { background: var(--ipb-blue); color: #FFFFFF; border-color: var(--ipb-navy); }
+    .card.soft { background: var(--ipb-soft); }
+    .card.col-sb { display: flex; flex-direction: column; justify-content: space-between; }
+    .card.ch::before, .card.ch::after {
+      content: "+"; position: absolute; font-family: var(--font-mono);
+      font-size: 13px; font-weight: 600; line-height: 1;
+      color: rgba(30, 64, 142, 0.34); pointer-events: none;
+    }
+    .card.ch::before { top: 8px; right: 11px; }
+    .card.ch::after { bottom: 8px; left: 11px; }
+    .card.blue.ch::before, .card.blue.ch::after { color: rgba(255, 255, 255, 0.32); }
+
+    .card h3 {
+      font-family: var(--font-head); font-size: 32px; font-weight: 400;
+      line-height: 1.12; margin-bottom: 10px; color: var(--ipb-blue);
+    }
+    .card.blue h3 { color: #FFFFFF; }
+    .card p, .card li {
+      font-size: 20.5px; line-height: 1.46; color: var(--ink);
+    }
+    .card.blue p, .card.blue li { color: #EAF1FC; }
+    .card .muted { color: var(--muted); font-size: 18.5px; line-height: 1.42; }
+    .card.blue .muted { color: #C9DBF8; }
+    .card ul { padding-left: 22px; display: flex; flex-direction: column; gap: 9px; }
+
+    .badge {
+      display: inline-flex; align-items: center; align-self: flex-start; width: fit-content;
+      font-family: var(--font-mono); font-size: 13.5px;
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--ipb-soft); color: var(--ipb-blue);
+      border: 1px solid var(--line); margin-bottom: 10px;
+    }
+    .badge.gold { background: #FEF3C7; color: #713F12; border-color: #F59E0B; }
+    .badge.white { background: rgba(255,255,255,0.16); color: #FFFFFF; border-color: rgba(255,255,255,0.32); }
+
+    .card-pill {
+      padding: 13px 16px; border-radius: 11px; font-size: 17.5px; font-weight: 600;
+      background: var(--ipb-soft); color: var(--ipb-blue); border: 1px solid var(--line);
+    }
+    .card.blue .card-pill {
+      background: rgba(255,255,255,0.14); color: #FFFFFF; border-color: rgba(255,255,255,0.22);
+    }
+    .card-pill.gold {
+      background: #FEF3C7; color: #713F12; border-color: #F59E0B;
+    }
+
+    .photo-box {
+      position: absolute; border-radius: 18px; overflow: hidden;
+      border: 1.5px solid var(--line); background: var(--ipb-soft);
+      box-shadow: inset 0 0 26px rgba(15, 23, 42, 0.10);
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-cap {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 12px 18px; font-size: 16px; color: #FFFFFF; font-weight: 500;
+      background: linear-gradient(180deg, transparent 0%, rgba(15,23,42,0.84) 100%);
+    }
+
+    /* Interactive 3D GLB Slot */
+    .model3d-slot {
+      position: absolute; border-radius: 18px; overflow: hidden;
+      background: radial-gradient(circle at 50% 34%, #FCFDFB 0%, #EAF0F8 68%, #D6E1F0 100%);
+      border: 1.5px solid var(--line); z-index: 4;
+    }
+    .model3d-slot canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .model3d-slot canvas:active { cursor: grabbing; }
+    .model3d-label {
+      position: absolute; top: 14px; left: 16px; pointer-events: none;
+      background: rgba(255,255,255,0.92); border: 1px solid var(--line);
+      border-radius: 999px; padding: 5px 12px; font-size: 13.5px;
+      font-weight: 600; color: var(--ipb-blue); backdrop-filter: blur(8px);
+    }
+    .model3d-ctrl {
+      position: absolute; bottom: 12px; right: 12px; display: flex; gap: 6px; z-index: 6;
+    }
+    .model3d-ctrl button {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.94); color: var(--ipb-blue); cursor: pointer;
+    }
+    .model3d-ctrl button:hover { background: var(--ipb-blue); color: #FFF; }
+    .model3d-poster {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; padding: 16px; pointer-events: none; transition: opacity 0.35s ease;
+    }
+
+    /* Comparison Table */
+    table.cmp { width: 100%; border-collapse: collapse; font-size: 19px; }
+    table.cmp th {
+      text-align: left; padding: 13px 18px; background: var(--ipb-blue); color: #FFF;
+      font-weight: 600; border-bottom: 2px solid var(--ipb-navy);
+    }
+    table.cmp td {
+      padding: 13.5px 18px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.38;
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp tr:nth-child(even) td { background: rgba(238,244,252,0.58); }
+    table.cmp td:first-child { font-weight: 600; color: var(--ipb-blue); width: 21%; }
+
+    /* Step reveal elements */
+    .step-item { opacity: 0; transform: translateY(14px); transition: all 0.4s ease; }
+    .step-item.revealed { opacity: 1; transform: translateY(0); }
+
+    /* Slide Cover Band */
+    .cover-bottom-band {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 96px;
+      background: var(--ipb-navy); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 76px; font-size: 19px; z-index: 6;
+    }
+    .cover-bottom-band b { color: var(--ipb-gold); }
+
+    /* Bottom Navigation HUD */
+    #hud {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 99; display: flex; align-items: center; gap: 10px;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+      color: #FFFFFF; padding: 5px 13px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 12px; border: 1px solid rgba(255,255,255,0.16);
+    }
+    body.instant-mode #hud { display: none; }
+    #hud button {
+      background: rgba(255,255,255,0.14); color: #FFFFFF; border: none;
+      border-radius: 999px; padding: 4px 11px; cursor: pointer; font-weight: 600;
+    }
+    #hud button:hover { background: var(--ipb-gold); color: #0F172A; }
+    #progressTrack { width: 120px; height: 4px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; }
+    #progressBar { height: 100%; width: 8%; background: var(--ipb-gold); transition: width 0.35s ease; }
+
+    /* Footer slide counter */
+    .slide-foot {
+      position: absolute; bottom: 24px; left: 96px; right: 64px;
+      display: flex; justify-content: space-between; font-family: var(--font-mono);
+      font-size: 14px; color: var(--muted); z-index: 4;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide active" data-slide="1">
+        <div class="photo-box" style="left:0;top:0;width:630px;height:984px;border-radius:0;border:none;">
+          <img src="assets/field/site1_team_portrait.jpg" alt="Team 2 with Muhammad Sofyan" style="object-position:center 22%;" />
+          <div class="photo-cap" style="padding:20px 32px;font-size:17.5px;">Anthurium Greenhouse · Sukamantri, Bogor · Dec 6, 2026</div>
+        </div>
+
+        <div style="position:absolute;top:52px;left:692px;right:72px;display:flex;align-items:center;justify-content:space-between;">
+          <img src="assets/brand/ipb_logo.png" alt="IPB University" style="height:68px;" />
+          <span class="badge" style="margin-bottom:0;">GNU LUPIC × IPB Smart Agriculture</span>
+        </div>
+
+        <div style="position:absolute;top:210px;left:692px;width:640px;">
+          <div style="font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--ipb-blue);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:18px;">
+            Team 2 Final Field Survey Report
+          </div>
+          <h1 style="font-family:var(--font-head);font-size:78px;line-height:1.02;color:var(--ink);font-weight:400;">
+            West Java <em style="color:var(--ipb-blue);">6th Industry</em> Ornamental Plants
+          </h1>
+          <p style="margin-top:26px;font-size:23.5px;line-height:1.45;color:var(--muted);">
+            Comparing high-tech greenhouse breeding in Sukamantri with grassroots landscape scale in Tamansari, Bogor—and learning from South Korean benchmarks.
+          </p>
+          <div style="margin-top:42px;padding:22px 26px;background:var(--ipb-soft);border-left:5px solid var(--ipb-gold);border-radius:0 14px 14px 0;">
+            <div style="font-size:14.5px;font-family:var(--font-mono);font-weight:600;color:var(--ipb-blue);text-transform:uppercase;margin-bottom:6px;">Team 2 Members</div>
+            <div style="font-size:20.5px;line-height:1.5;color:var(--ink);">
+              Rayhan Kusuma Ghani Ihsan (IPB) · Ghea Nova Nitikusumah (IPB)<br/>
+              Fadhil Irsyadrian (IPB) · Jeong Eunyoung (GNU)
+            </div>
+          </div>
+        </div>
+
+        <div class="model3d-slot" data-model="assets/models/anthurium_hybrid.glb" data-poster="assets/models/thumbs/anthurium_hybrid.png" data-cam="0.90,0.56,1.02" data-target="0,0.31,0" style="left:1376px;top:210px;width:472px;height:640px;">
+          <div class="model3d-label">Interactive 3D · Anthurium Hybrid</div>
+        </div>
+
+        <div class="cover-bottom-band">
+          <div><b>Gyeongsang National University (LUPIC)</b> × <b>IPB University</b></div>
+          <div>Submission: December 24, 2026 · Drag 3D plants to orbit</div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: 6TH INDUSTRY FORMULA -->
+      <section class="slide" data-slide="2">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 01 · Conceptual Framework</div>
+        <h2 class="slide-title">Why <em>1st × 2nd × 3rd = 6th</em> Industry?</h2>
+
+        <div class="card soft ch anim-in" style="left:96px;top:178px;width:1728px;height:148px;display:flex;align-items:center;justify-content:space-between;padding:0 54px;">
+          <div style="font-family:var(--font-head);font-size:66px;color:var(--ipb-blue);">1st <span style="color:var(--ipb-gold);">×</span> 2nd <span style="color:var(--ipb-gold);">×</span> 3rd <span style="color:var(--ipb-gold);">=</span> 6th</div>
+          <p style="max-width:800px;font-size:23px;color:var(--ink);">Rural convergence <b>multiplies</b> agricultural value rather than adding it: if any single sector equals zero, true synergistic convergence collapses.</p>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:366px;width:540px;height:468px;">
+          <div>
+            <span class="badge">Sector 1 · Production</span>
+            <h3>Cultivation & Selective Breeding</h3>
+            <ul>
+              <li>Controlled Anthurium & Hoya hybrids inside smart greenhouses (Site 01)</li>
+              <li>40+ outdoor landscape shrubs & mature trees via self-cuttings (Site 02)</li>
+              <li>Focus on standout leaf traits & survival quality</li>
+            </ul>
+          </div>
+          <div class="card-pill">Field Assets: Greenhouse · Open-Field Plots</div>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:690px;top:366px;width:540px;height:468px;">
+          <div>
+            <span class="badge white">Sector 2 · Processing</span>
+            <h3>Value-Added Prep & Grading</h3>
+            <ul>
+              <li>Non-edible value creation: fermented pakis, andam, husk & cocopeat mixes</li>
+              <li>Strict pot-size grading (Ø 8–30&nbsp;cm) & visual character standards</li>
+              <li>Mature tree balling (~1 mo) & 5–10 mo holding (<i>tampungan</i>)</li>
+            </ul>
+          </div>
+          <div class="card-pill">Export Prep: Cocopeat / Sphagnum Moss Swap</div>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:1284px;top:366px;width:540px;height:468px;">
+          <div>
+            <span class="badge gold">Sector 3 · Experience</span>
+            <h3>Rental, Visits & Direct Trade</h3>
+            <ul>
+              <li>Recurring B2B plant rental (banks & malls) with monthly rotation</li>
+              <li>Collector visits, student field trips & proxy export (<i>jastip</i>)</li>
+              <li>Future path: paid repotting workshops & QR plant passports</li>
+            </ul>
+          </div>
+          <div class="card-pill gold">Goal: Sustainable Recurring Revenue</div>
+        </div>
+
+        <div class="card soft anim-in" style="left:96px;top:868px;width:1728px;height:106px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;">
+          <b style="font-size:21px;color:var(--ipb-blue);">Survey Objectives:</b>
+          <span style="font-size:20px;">(1) Map 1st–3rd value chains & tech adoption</span>
+          <span style="font-size:20px;">(2) Identify pricing, export & trust bottlenecks</span>
+          <span style="font-size:20px;">(3) Compare Indonesia & South Korea models</span>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Team 2 Final Report</span><span>02 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 3: TEAM 2 & FIELD CONTEXT -->
+      <section class="slide" data-slide="3">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 01 · Joint Investigation Team</div>
+        <h2 class="slide-title">Team 2 Roles & <em>Field Survey Scope</em></h2>
+
+        <div class="photo-box anim-in" style="left:96px;top:186px;width:636px;height:477px;">
+          <img src="assets/field/cover_team_sofyan.jpg" alt="Team 2 with Muhammad Sofyan" />
+          <div class="photo-cap">Field Visit · Anthurium Greenhouse, Sukamantri</div>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:96px;top:688px;width:636px;height:288px;">
+          <span class="badge white">Survey Metadata</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;font-size:18.5px;line-height:1.4;">
+            <div><span class="muted" style="display:block;font-size:14px;">SURVEY DATE</span><b>December 6, 2026</b></div>
+            <div><span class="muted" style="display:block;font-size:14px;">SUBMISSION</span><b>December 24, 2026</b></div>
+            <div><span class="muted" style="display:block;font-size:14px;">LOCATIONS</span><b>Sukamantri & Tamansari</b></div>
+            <div><span class="muted" style="display:block;font-size:14px;">HOST PROGRAM</span><b>GNU LUPIC × IPB</b></div>
+          </div>
+        </div>
+
+        <div class="card white ch anim-in" style="left:764px;top:186px;width:1060px;height:182px;display:flex;flex-direction:column;justify-content:center;">
+          <span class="badge">Team Leader & Site 01 Lead</span>
+          <h3>Rayhan Kusuma Ghani Ihsan (IPB University)</h3>
+          <p>Coordinated survey schedule, moderated interviews, and led Site 01 Sukamantri analysis (Ch. 1.1 & 2.1).</p>
+        </div>
+
+        <div class="card soft ch anim-in" style="left:764px;top:388px;width:1060px;height:182px;display:flex;flex-direction:column;justify-content:center;">
+          <span class="badge">Site 02 Lead</span>
+          <h3>Ghea Nova Nitikusumah (IPB University)</h3>
+          <p>Field documentation, interview notes, and analysis of Tamansari landscape farmers’ association (Ch. 2.2).</p>
+        </div>
+
+        <div class="card white ch anim-in" style="left:764px;top:590px;width:1060px;height:182px;display:flex;flex-direction:column;justify-content:center;">
+          <span class="badge gold">Education & Synthesis Lead</span>
+          <h3>Fadhil Irsyadrian (IPB University)</h3>
+          <p>Audio transcription, cross-case matrix, glossary, quiz, and Bogor activity sheet design (Ch. 2.3, 3–4).</p>
+        </div>
+
+        <div class="card blue ch anim-in" style="left:764px;top:792px;width:1060px;height:184px;display:flex;flex-direction:column;justify-content:center;">
+          <span class="badge white">Korean Case & Editor</span>
+          <h3>Jeong Eunyoung (Gyeongsang National University)</h3>
+          <p>Researched Sangha Farm & Hadong Tea cases, verified photos/data, and bilingual editing (Cover, Ch. 1.2 & 5).</p>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Team 2 Final Report</span><span>03 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 4: KOREAN BENCHMARKS -->
+      <section class="slide" data-slide="4">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 01 · South Korean Benchmarks</div>
+        <h2 class="slide-title">Two Leading <em>6th Industry</em> Models in Korea</h2>
+
+        <div class="photo-box anim-in" style="left:96px;top:184px;width:836px;height:352px;">
+          <img src="assets/field/korea_sangha_farm.png" alt="Sangha Farm" />
+          <div class="photo-cap">Case 01 · Sangha Farm · Gochang, Jeonbuk-do</div>
+        </div>
+        <div class="photo-box anim-in" style="left:988px;top:184px;width:836px;height:352px;">
+          <img src="assets/field/korea_hadong_tea.jpg" alt="Hadong Traditional Tea" />
+          <div class="photo-cap">Case 02 · Hadong Traditional Tea Agrosystem · Gyeongnam</div>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:562px;width:836px;height:282px;">
+          <div>
+            <span class="badge">Joint Public-Private Ecosystem</span>
+            <h3>Sangha Farm (상하농원)</h3>
+            <ul>
+              <li><b>1st → 2nd → 3rd:</b> Local farm sourcing (incl. “ugly produce”) → bakery/ham/fermentation → market, classes & lodging</li>
+              <li><b>Success Factor:</b> MAFRA + Gochang-gun + Maeil Dairies co-investment lowers individual farm barriers</li>
+            </ul>
+          </div>
+          <div class="card-pill">Principle: Collaborative Scale & Shared Risk</div>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:988px;top:562px;width:836px;height:282px;">
+          <div>
+            <span class="badge gold">Heritage Certification · FAO GIAHS</span>
+            <h3>Hadong Green Tea (하동 전통차)</h3>
+            <ul>
+              <li><b>1st → 2nd → 3rd:</b> Wild Mt. Jiri tea → matcha & cosmetics → tea culture festivals, exports & wellness tourism</li>
+              <li><b>Success Factor:</b> International GIAHS certification escapes price wars via trust & origin storytelling</li>
+            </ul>
+          </div>
+          <div class="card-pill gold">Principle: Heritage Certification & Place Branding</div>
+        </div>
+
+        <div class="card blue anim-in" style="left:96px;top:868px;width:1728px;height:106px;display:flex;align-items:center;justify-content:center;text-align:center;">
+          <p style="font-size:22.5px;"><b>Core Takeaway for Bogor:</b> Pair reliable quality supply (1st) with strong secondary standards & branding (2nd) before scaling paid citizen experiences (3rd).</p>
+        </div>
+
+        <div class="slide-foot"><span>Source: MAFRA Casebook · FAO GIAHS · Team 2 Report Ch. 1.2</span><span>04 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 5: SITE 01 OVERVIEW -->
+      <section class="slide" data-slide="5">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Field Case Study 01</div>
+        <h2 class="slide-title">Sukamantri Nursery: <em>Precision Ornamental</em> Tech</h2>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:186px;width:710px;height:368px;">
+          <div>
+            <span class="badge">Manager · 2nd Generation</span>
+            <h3>Muhammad Sofyan</h3>
+            <ul>
+              <li><b>Location:</b> Sukamantri, Bogor (~4 family staff, incl. 3 rear support)</li>
+              <li><b>Primary Crops:</b> Anthurium hybrids & Hoya (pot Ø&nbsp;8–30&nbsp;cm)</li>
+              <li><b>Selection:</b> Only ~10 standout plants per batch (bullate leaves, crisp silver venation, red sinus)</li>
+              <li><b>Profile:</b> “Implicit 6th Industry” (1st × 2nd Prep × 3rd Rental)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:96px;top:580px;width:710px;height:392px;">
+          <div>
+            <span class="badge white">Field Quote · Site 01</span>
+            <p style="font-family:var(--font-head);font-size:36px;line-height:1.25;margin-top:8px;">
+              “We test and release promising hybrids abroad first so their value can double compared to launching locally.”
+            </p>
+          </div>
+          <div class="card-pill" style="font-weight:500;font-size:17.5px;line-height:1.4;">
+            Field note: Unreleased <b>SKG × Mocang</b> cross drew Rp1,500,000 locally—global release roughly doubles value. Main fear: photo fraud without escrow (<i>rekber</i>).
+          </div>
+        </div>
+
+        <div class="model3d-slot" data-model="assets/models/anthurium_hybrid.glb" data-poster="assets/models/thumbs/anthurium_hybrid.png" data-cam="0.92,0.56,1.04" data-target="0,0.31,0" style="left:842px;top:186px;width:486px;height:786px;">
+          <div class="model3d-label">Interactive 3D · Anthurium Hybrid</div>
+        </div>
+
+        <div class="model3d-slot" data-model="assets/models/hoya_plant.glb" data-poster="assets/models/thumbs/hoya_plant.png" data-cam="0.96,0.50,1.08" data-target="0,0.14,0" style="left:1352px;top:186px;width:472px;height:786px;">
+          <div class="model3d-label">Interactive 3D · Hoya Trailing</div>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Site 01 Sukamantri</span><span>05 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 6: SITE 01 DEEP DIVE -->
+      <section class="slide" data-slide="6">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Site 01 Value Chain</div>
+        <h2 class="slide-title">Greenhouse Automation, Media & <em>B2B Rental</em></h2>
+
+        <div class="model3d-slot" data-model="assets/models/greenhouse_celdek_cutaway.glb" data-poster="assets/models/thumbs/greenhouse_celdek_cutaway.png" data-cam="6.4,3.7,7.0" data-target="0,1.35,0" style="left:96px;top:182px;width:1050px;height:412px;">
+          <div class="model3d-label">Interactive 3D · CELdek Evaporative Greenhouse</div>
+        </div>
+
+        <div class="photo-box anim-in" style="left:1176px;top:182px;width:648px;height:412px;">
+          <img src="assets/field/site1_greenhouse_celdek.jpg" alt="Actual CELdek Greenhouse" />
+          <div class="photo-cap">Actual Interior · Watering cut to once every 2–4 weeks</div>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:624px;width:556px;height:348px;">
+          <div>
+            <span class="badge">2nd Sector · Custom Media</span>
+            <h3>Fermented “Kitchen Recipe”</h3>
+            <ul>
+              <li>Blend: <b>pakis (fern), andam, rice husk, cocopeat</b> + antifungal & Dekastar</li>
+              <li>Overseas growers (e.g., Philippines) adopt Indonesia’s pakis/andam mixes</li>
+            </ul>
+          </div>
+          <div class="card-pill">Grow Lights: 09:00–17:00 + Misting</div>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:682px;top:624px;width:556px;height:348px;">
+          <div>
+            <span class="badge white">3rd Sector · Recurring Cashflow</span>
+            <h3>B2B Plant Rental Model</h3>
+            <ul>
+              <li>Monthly rotation to banks (e.g., BCA), malls & offices</li>
+              <li><b>Rp40,000 rental vs. Rp50,000 sale</b>—plants recover & re-rent repeatedly</li>
+            </ul>
+          </div>
+          <div class="card-pill">Outright Sales: Rp500,000 – Rp35,000,000</div>
+        </div>
+
+        <div class="card soft ch col-sb anim-in" style="left:1268px;top:624px;width:556px;height:348px;">
+          <div>
+            <span class="badge gold">Export & Key Risks</span>
+            <h3>Jastip & Photo Fraud</h3>
+            <ul>
+              <li>Exports to China, US & PH via proxy shippers (<i>jastip</i>)</li>
+              <li>Barriers: quarantine rules, price wars & <b>photo-stealing scams</b></li>
+            </ul>
+          </div>
+          <div class="card-pill gold">Shipping Fee: Rp150,000 – Rp350,000 / plant</div>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Site 01 Sukamantri</span><span>06 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 7: SITE 02 OVERVIEW -->
+      <section class="slide" data-slide="7">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Field Case Study 02</div>
+        <h2 class="slide-title">Tamansari Paguyuban: <em>Grassroots Scale</em></h2>
+
+        <div class="card blue ch anim-in" style="left:96px;top:186px;width:820px;height:380px;display:flex;flex-direction:column;justify-content:center;padding:38px 46px;">
+          <span class="badge white">Community Livelihood Impact</span>
+          <div style="font-family:var(--font-head);font-size:158px;line-height:0.95;color:var(--ipb-gold);">80%</div>
+          <p style="font-size:25.5px;margin-top:14px;">of surrounding village household income grows from ornamental & landscape plants.</p>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:594px;width:396px;height:378px;">
+          <div>
+            <span class="badge">Association Growth</span>
+            <h3 style="font-size:46px;color:var(--ipb-blue);margin:10px 0 8px;">20 → 50 → 170</h3>
+            <p>Active Paguyuban members built over <b>~9 years</b> on ~5&nbsp;ha of borrowed border land*.</p>
+          </div>
+          <p class="muted">Leader: <b>Pak Uci Apandi</b> (20+ yrs)<br/>*Exact borrowed area to verify</p>
+        </div>
+
+        <div class="card soft ch col-sb anim-in" style="left:520px;top:594px;width:396px;height:378px;">
+          <div>
+            <span class="badge gold">Generational Teamwork</span>
+            <h3>Senior Supply + Online</h3>
+            <p>Senior growers cultivate <b>40+ outdoor species</b> from cuttings (<i>stek</i>), while younger members manage online channels.</p>
+          </div>
+          <p class="muted">Status: Pre-6th industry<br/>Open to paid eco-tourism</p>
+        </div>
+
+        <div class="model3d-slot" data-model="assets/models/landscape_shrub_polybag.glb" data-poster="assets/models/thumbs/landscape_shrub_polybag.png" data-cam="1.15,0.72,1.26" data-target="0,0.34,0" style="left:956px;top:186px;width:868px;height:786px;">
+          <div class="model3d-label">Interactive 3D · Tamansari Ornamental Shrub (Polybag)</div>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Site 02 Tamansari</span><span>07 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 8: SITE 02 DEEP DIVE -->
+      <section class="slide" data-slide="8">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Site 02 Operations</div>
+        <h2 class="slide-title">Polybag Shrubs, <em>Balled Trees</em> & Bottlenecks</h2>
+
+        <div class="model3d-slot" data-model="assets/models/landscape_tree_balled.glb" data-poster="assets/models/thumbs/landscape_tree_balled.png" data-cam="3.25,1.76,3.45" data-target="0,1.02,0" style="left:96px;top:186px;width:610px;height:786px;">
+          <div class="model3d-label">Interactive 3D · Balled Mature Tree (Tampungan)</div>
+        </div>
+
+        <div class="photo-box anim-in" style="left:738px;top:186px;width:500px;height:786px;">
+          <img src="assets/field/site2_outdoor_shrubs.jpg" alt="Outdoor Polybag Shrubs Tamansari" />
+          <div class="photo-cap">Open-field nursery · Soil:husk (1:5) + manure</div>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:1270px;top:186px;width:554px;height:248px;">
+          <div>
+            <span class="badge">Wholesale Pricing</span>
+            <h3>Shrubs & Mature Trees</h3>
+            <ul>
+              <li><b>Polybag shrubs:</b> Rp1,700–2,000/unit (min.&nbsp;±500)</li>
+              <li><b>Mature trees:</b> ~Rp10,000,000 (no teak)</li>
+            </ul>
+          </div>
+          <p class="muted">+ min. Rp2,000,000 digging & transport</p>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:1270px;top:456px;width:554px;height:248px;">
+          <div>
+            <span class="badge white">Survival Conditioning</span>
+            <h3>Balling & Tampungan</h3>
+            <ul>
+              <li><b>1-month balling</b> keeping 2–3 main roots in burlap</li>
+              <li><b>5–10 mo holding</b> prior to buyer delivery</li>
+            </ul>
+          </div>
+          <p class="muted">Export swap: cocopeat / sphagnum moss</p>
+        </div>
+
+        <div class="card soft ch col-sb anim-in" style="left:1270px;top:726px;width:554px;height:246px;">
+          <div>
+            <span class="badge gold">Core Challenges</span>
+            <h3>Risk & Missing Extension</h3>
+            <ul>
+              <li>“Gambling” volatile prices & weather exposure</li>
+              <li>Tool-only govt aid lacks technical experts</li>
+            </ul>
+          </div>
+          <p class="muted">Tissue culture too costly for smallholders</p>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Site 02 Tamansari</span><span>08 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 9: CROSS-CASE MATRIX -->
+      <section class="slide" data-slide="9">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Cross-Case Comparison</div>
+        <h2 class="slide-title">Sukamantri vs. Tamansari <em>Strategic Matrix</em></h2>
+
+        <div class="card white anim-in" style="left:96px;top:186px;width:1728px;height:648px;padding:22px 24px;">
+          <table class="cmp">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Site 01 · Sukamantri Nursery (Tech-Savvy)</th>
+                <th>Site 02 · Tamansari Paguyuban (Community Scale)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1st Production</td>
+                <td>Climate-controlled greenhouse (CELdek, grow lights 09–17, misting); selective Anthurium & Hoya breeding.</td>
+                <td>Open-field borrowed land (~5&nbsp;ha*); ~170 members; 40+ outdoor shrubs & large trees via self-cuttings.</td>
+              </tr>
+              <tr>
+                <td>2nd Processing</td>
+                <td>Proprietary fermented media (pakis, andam, husk, cocopeat), slow-release fertilizer & strict grading.</td>
+                <td>1:5 soil/husk + chicken manure; 1-mo balling + 5–10 mo holding (<i>tampungan</i>); no branded goods yet.</td>
+              </tr>
+              <tr>
+                <td>3rd Experience</td>
+                <td>B2B monthly plant rental (banks/malls), collector visits & <i>jastip</i> export (China, US, PH).</td>
+                <td>Offline Jabodetabek wholesale, younger members online, free student visits; open to paid tours.</td>
+              </tr>
+              <tr>
+                <td>Linkage & Channels</td>
+                <td>Independent; passive local paguyuban; peer sharing; English-speaking brokers & <i>jastip</i> exporters.</td>
+                <td>Strong ~170-member Paguyuban; generational split (seniors supply, youth sell online); repeat buyers.</td>
+              </tr>
+              <tr>
+                <td>Key Challenges</td>
+                <td>Post-COVID slowdown, local price wars, quarantine rules & photo-selling fraud without escrow.</td>
+                <td>“Gambling” volatile demand, weather risk, tool-only govt aid without experts, tissue-culture cost.</td>
+              </tr>
+              <tr>
+                <td>Korea Link</td>
+                <td>Parallels <b>Sangha Farm</b> quality control, yet lacks independent D2C brand & consumer workshops.</td>
+                <td>Parallels <b>Hadong</b> place-identity (80% village income), needing certification & agri-tourism layer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card blue anim-in" style="left:96px;top:860px;width:1728px;height:112px;display:flex;align-items:center;justify-content:space-between;padding:0 42px;">
+          <b style="font-size:21px;color:var(--ipb-gold);white-space:nowrap;margin-right:28px;">Synthesis Insight</b>
+          <p style="font-size:21px;margin:0;">Pairing <b>Sukamantri’s greenhouse R&D & breeding discipline</b> with <b>Tamansari’s 170-member grassroots scale</b> creates a complementary Bogor ornamental 6th-industry cluster—ready for shared grading, escrow, and paid weekend workshops.</p>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Cross-Case Synthesis</span><span>09 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 10: KEY IMPLICATIONS -->
+      <section class="slide" data-slide="10">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 02 · Implications & Action Plan</div>
+        <h2 class="slide-title">Two Lessons & a <em>Bogor Cluster</em> Blueprint</h2>
+
+        <div class="card white ch col-sb anim-in" style="left:96px;top:186px;width:840px;height:392px;">
+          <div>
+            <span class="badge">Lesson 01 · Market Governance</span>
+            <h3>Passion Needs Trust Systems</h3>
+            <p style="margin-top:10px;">Genuine passion sustains farmers through hard cycles—just like Pak Uci’s 20+ years. Yet without <b>collective quality grading</b>, transparent pricing, and <b>escrow-protected payments (<i>rekber</i>)</b>, growers remain price-takers exposed to undercutting and online fraud.</p>
+          </div>
+          <div class="card-pill">Action: Standardize plant grading + escrow + visual IP records</div>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:984px;top:186px;width:840px;height:392px;">
+          <div>
+            <span class="badge white">Lesson 02 · Human Capital</span>
+            <h3>Hardware Alone Is Not Innovation</h3>
+            <p style="margin-top:10px;">Equipment grants deliver real value only when paired with <b>extension specialists, digital marketing, and export literacy</b>. This is the exact bridge where joint <b>IPB × GNU student programs</b> can empower smallholders sustainably.</p>
+          </div>
+          <div class="card-pill">Action: Pair hardware aid with export, quarantine & workshop training</div>
+        </div>
+
+        <div class="card soft ch anim-in" style="left:96px;top:608px;width:1728px;height:366px;padding:30px 42px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;">
+            <div>
+              <span class="badge gold" style="margin-bottom:6px;">Synergistic Cluster Vision</span>
+              <h3 style="font-size:38px;margin-bottom:0;">Sukamantri × Tamansari Blueprint</h3>
+            </div>
+            <p class="muted" style="max-width:560px;text-align:right;">Combining both villages builds a complete non-edible 6th-industry ornamental ecosystem.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 38px 1fr 38px 1.15fr;align-items:center;gap:14px;">
+            <div style="background:#FFF;padding:24px 26px;border-radius:14px;border:1.5px solid var(--line);height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+              <b style="color:var(--ipb-blue);font-size:21px;">1. Tech & Breeding Hub</b>
+              <p style="font-size:18.5px;line-height:1.42;">Sukamantri supplies controlled genetics, fermented substrate recipes & global pricing know-how.</p>
+            </div>
+            <div style="text-align:center;font-size:38px;color:var(--ipb-gold);font-weight:700;">+</div>
+            <div style="background:#FFF;padding:24px 26px;border-radius:14px;border:1.5px solid var(--line);height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+              <b style="color:var(--ipb-blue);font-size:21px;">2. Volume & Tourism Base</b>
+              <p style="font-size:18.5px;line-height:1.42;">Tamansari provides 170-member cooperative scale, landscape supply & weekend workshop venues.</p>
+            </div>
+            <div style="text-align:center;font-size:36px;color:var(--ipb-blue);font-weight:700;">→</div>
+            <div style="background:var(--ipb-navy);color:#FFF;padding:24px 28px;border-radius:14px;height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+              <b style="color:var(--ipb-gold);font-size:21px;">3. Shared Cluster Outcome</b>
+              <p style="font-size:18.5px;line-height:1.42;color:#EAF1FC;">Verified QR plant passports, escrow-safe exports, unified grading & paid agri-tourism revenue.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Strategic Implications</span><span>10 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 11: BOGOR PLANT PASSPORT + QUIZZES -->
+      <section class="slide" data-slide="11">
+        <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
+        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="slide-kicker">Chapter 03–04 · Educational Solution</div>
+        <h2 class="slide-title">Bogor Plant Passport & <em>Quick Check</em></h2>
+
+        <div class="photo-box anim-in" style="left:96px;top:186px;width:910px;height:575px;background:#FFF;">
+          <img src="assets/field/bogor_plant_passport.png" alt="Bogor Plant Passport QR Concept" style="object-fit:contain;padding:12px;" />
+        </div>
+
+        <div class="card soft anim-in" style="left:96px;top:786px;width:910px;height:186px;display:flex;flex-direction:column;justify-content:center;">
+          <span class="badge gold">6-Step Rollout · Grower Record (Not Govt Cert.)</span>
+          <p style="font-size:19.5px;line-height:1.52;">
+            <b>1.</b> Select plants & assign ID → <b>2.</b> Fresh pre-listing photo → <b>3.</b> Simple QR product page → <b>4.</b> Live video confirmation → <b>5.</b> Safe escrow + packing proof → <b>6.</b> Pilot weekend repotting workshop.
+          </p>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:1042px;top:186px;width:782px;height:368px;">
+          <div>
+            <span class="badge">Quiz 01 · Click / Arrow → to Reveal</span>
+            <h3 style="font-size:29px;">Why is 6th Industry written as 1st × 2nd × 3rd instead of addition?</h3>
+            <div class="step-item" style="margin-top:20px;padding:16px 20px;background:var(--ipb-soft);border-left:4px solid var(--ipb-blue);border-radius:0 12px 12px 0;">
+              <p style="font-size:20.5px;color:var(--ipb-blue);font-weight:600;">If any single sector equals zero, true convergence collapses. Multiplication creates synergistic value.</p>
+            </div>
+          </div>
+          <p class="muted" style="font-size:15.5px;">Concept check · Chapter 03 Educational Module</p>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:1042px;top:584px;width:782px;height:388px;">
+          <div>
+            <span class="badge white">Quiz 02 · Click / Arrow → to Reveal</span>
+            <h3 style="font-size:29px;">Why can B2B plant rental outperform wholesale selling at Site 01?</h3>
+            <div class="step-item" style="margin-top:20px;padding:16px 20px;background:rgba(255,255,255,0.16);border-left:4px solid var(--ipb-gold);border-radius:0 12px 12px 0;">
+              <p style="font-size:20.5px;color:#FFFFFF;font-weight:600;">The nursery keeps plant ownership! Monthly rotated plants recover and re-rent—turning one-time crop income into recurring 3rd-sector revenue.</p>
+            </div>
+          </div>
+          <p class="muted" style="font-size:15.5px;">Applied case · Sukamantri BCA / Mall rotation</p>
+        </div>
+
+        <div class="slide-foot"><span>GNU LUPIC × IPB · Click or Press → to reveal quiz answers</span><span>11 / 12</span></div>
+      </section>
+
+      <!-- SLIDE 12: REFLECTIONS & CLOSING -->
+      <section class="slide" data-slide="12">
+        <svg class="ipb-wave-right" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="55%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M64,0 L22,0 C36,220 8,360 28,560 C46,740 12,890 30,1080 L64,1080 Z" fill="url(#ipbGradR)"/><path d="M22,0 C36,220 8,360 28,560 C46,740 12,890 30,1080 L23,1080 C4,890 39,740 21,560 C1,360 29,220 15,0 Z" fill="#F2B705" opacity="0.92"/></svg>
+
+        <div class="photo-box anim-in" style="left:72px;top:176px;width:760px;height:570px;">
+          <img src="assets/field/site2_team_uci.jpg" alt="Team 2 with Pak Uci Apandi" />
+          <div class="photo-cap">Team 2 with Pak Uci Apandi · Tamansari Paguyuban, Bogor</div>
+        </div>
+
+        <div class="card soft ch col-sb anim-in" style="left:72px;top:772px;width:760px;height:224px;padding:20px 24px;">
+          <span class="badge" style="margin-bottom:6px;">Key References & Sources</span>
+          <ul style="font-size:15.5px;line-height:1.42;gap:4px;padding-left:18px;">
+            <li>MAFRA & KRC: <i>Rural Convergence Industry (6th Industry) Casebook</i></li>
+            <li>FAO GIAHS: Traditional Hadong Tea Agrosystem · hadong.go.kr</li>
+            <li>Sangha Farm Official Portal · sanghafarm.co.kr</li>
+            <li>Field Interviews: M. Sofyan (52:23) & Pak Uci Apandi (50:46), Dec 6, 2026</li>
+          </ul>
+        </div>
+
+        <div style="position:absolute;top:52px;left:874px;right:96px;display:flex;align-items:center;justify-content:space-between;">
+          <img src="assets/brand/ipb_logo.png" alt="IPB University" style="height:60px;" />
+          <span class="badge gold" style="margin-bottom:0;">Chapter 05 · Reflections</span>
+        </div>
+
+        <h2 style="position:absolute;top:144px;left:874px;font-family:var(--font-head);font-size:84px;font-weight:400;color:var(--ipb-blue);line-height:1;">Thank You</h2>
+        <p style="position:absolute;top:240px;left:874px;font-size:22.5px;color:var(--muted);">Key reflections from Team 2 · GNU LUPIC × IPB University</p>
+
+        <div class="card soft ch col-sb anim-in" style="left:874px;top:314px;width:454px;height:282px;">
+          <div>
+            <span class="badge">Rayhan · IPB</span>
+            <p style="font-size:19.5px;margin-top:6px;">Technology and community scale complement each other; moderated interviews into structured agribusiness analysis.</p>
+          </div>
+          <p class="muted" style="font-size:15px;">Team Leader · Ch. 1.1 & 2.1</p>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:1354px;top:314px;width:454px;height:282px;">
+          <div>
+            <span class="badge">Ghea · IPB</span>
+            <p style="font-size:19.5px;margin-top:6px;">Social capital (~170 members) sustains 80% of village income—equipment grants must come with technical experts.</p>
+          </div>
+          <p class="muted" style="font-size:15px;">Site 02 Lead · Ch. 2.2</p>
+        </div>
+
+        <div class="card white ch col-sb anim-in" style="left:874px;top:624px;width:454px;height:282px;">
+          <div>
+            <span class="badge gold">Fadhil · IPB</span>
+            <p style="font-size:19.5px;margin-top:6px;">6th Industry applies beyond food crops; connected real bottlenecks (photo fraud, escrow) to actionable learning design.</p>
+          </div>
+          <p class="muted" style="font-size:15px;">Synthesis Lead · Ch. 2.3, 3–4</p>
+        </div>
+
+        <div class="card blue ch col-sb anim-in" style="left:1354px;top:624px;width:454px;height:282px;">
+          <div>
+            <span class="badge white">Eunyoung · GNU</span>
+            <p style="font-size:19.5px;margin-top:6px;">Applying Korean 6th-industry theory to Indonesian ornamental farms strengthened real-world collaborative insight.</p>
+          </div>
+          <p class="muted" style="font-size:15px;">Korean Case & Editor · Ch. 1.2 & 5</p>
+        </div>
+
+        <div style="position:absolute;left:874px;right:96px;bottom:34px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:14px;color:var(--muted);">
+          <span>gnu_iclu@gnu.ac.kr · West Java 6th Industry Joint Project</span>
+          <span style="color:var(--ipb-blue);font-weight:600;">12 / 12</span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Presentation HUD -->
+  <div id="hud">
+    <button id="prevBtn">← Prev</button>
+    <span id="counter">1 / 12</span>
+    <div id="progressTrack"><div id="progressBar"></div></div>
+    <button id="nextBtn">Next →</button>
+    <button id="fsBtn" title="Fullscreen (F)">⛶ Full</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+    const params = new URLSearchParams(window.location.search);
+    const instantMode = params.get('instant') === '1';
+    if (instantMode) document.body.classList.add('instant-mode');
+
+    function scaleStage() {
+      const stage = document.getElementById('stage');
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = `scale(${s})`;
+    }
+    window.addEventListener('resize', scaleStage);
+    scaleStage();
+
+    // ------------------------------------------------------------------
+    // Interactive 3D Viewer
+    // ------------------------------------------------------------------
+    const activeViewers = new Map();
+
+    function mount3DSlot(slot) {
+      if (activeViewers.has(slot)) {
+        activeViewers.get(slot).resume();
+        return;
+      }
+      const url = slot.dataset.model;
+      const posterUrl = slot.dataset.poster;
+      const camArr = (slot.dataset.cam || '0.9,0.55,0.95').split(',').map(Number);
+      const tgtArr = (slot.dataset.target || '0,0.3,0').split(',').map(Number);
+
+      const poster = document.createElement('img');
+      poster.src = posterUrl;
+      poster.className = 'model3d-poster';
+      slot.appendChild(poster);
+
+      const ctrlBar = document.createElement('div');
+      ctrlBar.className = 'model3d-ctrl';
+      ctrlBar.innerHTML = `<button data-act="orbit">Orbit</button><button data-act="reset">Reset</button>`;
+      ctrlBar.addEventListener('click', (e) => e.stopPropagation());
+      slot.appendChild(ctrlBar);
+
+      const canvas = document.createElement('canvas');
+      canvas.addEventListener('pointerdown', (e) => e.stopPropagation());
+      canvas.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+      slot.insertBefore(canvas, poster);
+
+      const rect = slot.getBoundingClientRect();
+      const W = Math.max(320, Math.round(slot.offsetWidth || rect.width || 500));
+      const H = Math.max(260, Math.round(slot.offsetHeight || rect.height || 400));
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(W, H, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.96;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, W / H, 0.05, 60);
+      camera.position.set(...camArr);
+
+      const controls = new THREE.OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.rotateSpeed = 0.55;
+      controls.zoomSpeed = 0.75;
+      controls.target.set(...tgtArr);
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.update();
+
+      const cfg = window.BotanicalFX.CONFIG;
+      const fxState = {
+        noise: true, bump: true, rough: true, ao: true,
+        shadow: true, sss: true, reflect: false, fresnel: true,
+        fog: false, bloom: false, aces: true, grading: true
+      };
+
+      const hemi = new THREE.HemisphereLight(0xf0f6ff, 0x829182, 0.78);
+      scene.add(hemi);
+      const keyPos = new THREE.Vector3(3.4, 5.2, 3.6);
+      const key = new THREE.DirectionalLight(0xfff6e8, 1.55);
+      key.position.copy(keyPos);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.bias = -0.0005;
+      key.shadow.normalBias = 0.02;
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0xd9f0d8, 0.75);
+      rim.position.set(-3.0, 2.2, -3.0);
+      scene.add(rim);
+
+      const shadowFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(6.0, 48),
+        new THREE.ShadowMaterial({ opacity: 0.16 })
+      );
+      shadowFloor.rotation.x = -Math.PI / 2;
+      shadowFloor.receiveShadow = true;
+      scene.add(shadowFloor);
+
+      let model = null;
+      let autoSpin = !instantMode;
+      let running = true;
+      let rafId = null;
+
+      ctrlBar.querySelector('[data-act="orbit"]').onclick = () => { autoSpin = !autoSpin; };
+      ctrlBar.querySelector('[data-act="reset"]').onclick = () => {
+        camera.position.set(...camArr);
+        controls.target.set(...tgtArr);
+        controls.update();
+        if (model) model.rotation.y = 0;
+      };
+
+      function tick() {
+        if (!running) return;
+        rafId = requestAnimationFrame(tick);
+        if (autoSpin && model) model.rotation.y += 0.0018;
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      const loader = new THREE.GLTFLoader();
+      loader.load(url, (gltf) => {
+        model = gltf.scene;
+        model.traverse((n) => {
+          if (n.isMesh) {
+            n.castShadow = true;
+            n.receiveShadow = true;
+            const mats = Array.isArray(n.material) ? n.material : [n.material];
+            mats.forEach((m) => {
+              const meta = window.BotanicalFX.classifyMaterial(m.name);
+              window.BotanicalFX.patchBotanicalMaterial(m, meta, cfg, fxState, keyPos);
+            });
+          }
+        });
+        scene.add(model);
+        poster.style.opacity = '0';
+        slot.dataset.loaded = '1';
+        renderer.render(scene, camera);
+      });
+
+      tick();
+
+      activeViewers.set(slot, {
+        pause() { running = false; if (rafId) cancelAnimationFrame(rafId); },
+        resume() { if (!running) { running = true; tick(); } }
+      });
+    }
+
+    function showSlide(idx) {
+      current = Math.max(0, Math.min(total - 1, idx));
+      slides.forEach((s, i) => {
+        const isActive = i === current;
+        s.classList.toggle('active', isActive);
+        s.querySelectorAll('.model3d-slot').forEach((slot) => {
+          if (isActive) mount3DSlot(slot);
+          else if (activeViewers.has(slot)) activeViewers.get(slot).pause();
+        });
+        if (isActive) {
+          s.querySelectorAll('.step-item').forEach((el) => {
+            if (instantMode) el.classList.add('revealed');
+            else el.classList.remove('revealed');
+          });
+          if (!instantMode && typeof gsap !== 'undefined') {
+            gsap.fromTo(s.querySelectorAll('.anim-in'),
+              { opacity: 0, y: 20 },
+              { opacity: 1, y: 0, duration: 0.55, stagger: 0.06, ease: 'power3.out', overwrite: true }
+            );
+          }
+        }
+      });
+      document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+      document.getElementById('progressBar').style.width = `${((current + 1) / total) * 100}%`;
+    }
+
+    function nextStepOrSlide() {
+      const s = slides[current];
+      const hiddenStep = s.querySelector('.step-item:not(.revealed)');
+      if (hiddenStep) {
+        hiddenStep.classList.add('revealed');
+        return;
+      }
+      if (current < total - 1) showSlide(current + 1);
+    }
+
+    function prevSlide() {
+      if (current > 0) showSlide(current - 1);
+    }
+
+    const fsBtn = document.getElementById('fsBtn');
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        (document.documentElement.requestFullscreen?.() || Promise.resolve()).catch(() => {});
+      } else {
+        (document.exitFullscreen?.() || Promise.resolve()).catch(() => {});
+      }
+    }
+    fsBtn.onclick = (e) => { e.stopPropagation(); toggleFullscreen(); };
+    document.addEventListener('fullscreenchange', () => {
+      fsBtn.textContent = document.fullscreenElement ? '⤢ Exit' : '⛶ Full';
+      scaleStage();
+    });
+
+    document.getElementById('nextBtn').onclick = (e) => { e.stopPropagation(); nextStepOrSlide(); };
+    document.getElementById('prevBtn').onclick = (e) => { e.stopPropagation(); prevSlide(); };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+    });
+
+    const startSlide = Math.max(1, Math.min(total, parseInt(params.get('slide') || '1', 10)));
+    showSlide(startSlide - 1);
+  </script>
+</body>
+</html>

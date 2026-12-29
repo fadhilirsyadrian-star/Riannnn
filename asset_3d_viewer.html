@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team 2 GNU × IPB — 3D Botanical & Greenhouse Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="botanical_fx.js"></script>
+  <style>
+    :root {
+      --ipb-blue: #1E408E;
+      --ipb-blue-soft: #EEF4FC;
+      --ink: #0F172A;
+      --muted: #475569;
+      --panel: #FFFFFF;
+      --line: rgba(30, 64, 142, 0.16);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      background: #E8EEF6; color: var(--ink);
+    }
+    .app { display: grid; grid-template-columns: 1fr 375px; width: 100%; height: 100%; }
+    .stage {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+      background: #E8EEF6;
+    }
+    canvas#gl { width: 100%; height: 100%; display: block; }
+    .topbar {
+      position: absolute; top: 20px; left: 24px; right: 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 5;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255,255,255,0.90); backdrop-filter: blur(12px);
+      padding: 10px 18px; border-radius: 14px; border: 1px solid var(--line);
+      pointer-events: auto;
+    }
+    .brand img { height: 34px; width: auto; }
+    .brand h1 { font-family: 'Instrument Serif', serif; font-size: 26px; font-weight: 400; color: var(--ipb-blue); line-height: 1.05; }
+    .brand span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; display: block; }
+    .site-badge {
+      background: rgba(255,255,255,0.90); backdrop-filter: blur(12px);
+      padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line);
+      font-size: 12.5px; color: var(--ipb-blue); font-weight: 600; pointer-events: auto;
+    }
+    .bottom-bar {
+      position: absolute; bottom: 20px; left: 24px; right: 24px;
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; z-index: 5;
+    }
+    .pill {
+      padding: 9px 15px; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.94); color: var(--ink);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pill:hover { border-color: var(--ipb-blue); color: var(--ipb-blue); }
+    .pill.active { background: var(--ipb-blue); color: #FFF; border-color: var(--ipb-blue); }
+    .sidebar {
+      background: var(--panel); border-left: 1px solid var(--line);
+      padding: 20px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px;
+    }
+    .sec-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--ipb-blue); margin-bottom: 8px;
+    }
+    .model-card {
+      background: var(--ipb-blue-soft); border-radius: 12px; padding: 14px 16px;
+      border: 1px solid var(--line);
+    }
+    .model-card h2 { font-family: 'Instrument Serif', serif; font-size: 27px; font-weight: 400; color: var(--ink); line-height: 1.1; }
+    .model-card p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+    .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .tag { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #FFF; color: var(--ipb-blue); border: 1px solid var(--line); }
+    .context-card {
+      background: #F8FAFC; border-radius: 12px; padding: 14px 16px;
+      border: 1px solid var(--line);
+    }
+    .context-card ul {
+      padding-left: 18px; display: flex; flex-direction: column; gap: 8px;
+      font-size: 13px; line-height: 1.48; color: var(--ink);
+    }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line);
+      background: #FFF; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink);
+      text-decoration: none; text-align: center; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--ipb-blue); color: var(--ipb-blue); }
+    .btn.primary { background: var(--ipb-blue); color: #FFF; border-color: var(--ipb-blue); }
+    .btn.primary:hover { color: #FFF; opacity: 0.92; }
+    .hint {
+      font-size: 12px; color: var(--muted); line-height: 1.45;
+      padding: 10px 12px; border-radius: 9px; background: #F8FAFC;
+      border: 1px solid rgba(15,23,42,0.08);
+    }
+    .loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(232,238,246,0.78); backdrop-filter: blur(4px); z-index: 4;
+      font-weight: 600; color: var(--ipb-blue); font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage">
+      <canvas id="gl"></canvas>
+      <div class="loading" id="loading">Loading 3D showcase…</div>
+      <div class="topbar">
+        <div class="brand">
+          <img src="assets/brand/ipb_logo.png" alt="IPB University" />
+          <div>
+            <span>Team 2 · GNU LUPIC × IPB · West Java 6th Industry</span>
+            <h1>3D Botanical & Greenhouse Showcase</h1>
+          </div>
+        </div>
+        <div class="site-badge" id="siteBadge">Site 01 · Sukamantri, Bogor</div>
+      </div>
+      <div class="bottom-bar" id="modelButtons"></div>
+    </div>
+
+    <aside class="sidebar">
+      <div>
+        <div class="sec-title">Selected Asset</div>
+        <div class="model-card">
+          <h2 id="mTitle">Anthurium Hybrid</h2>
+          <p id="mDesc"></p>
+          <div class="tag-row" id="mTags"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Field Context</div>
+        <div class="context-card">
+          <ul id="mNotes"></ul>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">View Controls</div>
+        <div class="actions">
+          <button class="btn primary" id="btnAuto">Auto-Orbit: ON</button>
+          <button class="btn" id="btnReset">Reset View</button>
+          <button class="btn" id="btnTheme" style="grid-column:span 2;">Backdrop: Light</button>
+          <button class="btn" id="btnFull" style="grid-column:span 2;">⛶ Fullscreen (F)</button>
+          <a class="btn" href="index.html" style="grid-column:span 2;">← Back to Presentation</a>
+        </div>
+      </div>
+
+      <div class="hint">
+        Drag to rotate, scroll to zoom, and right-drag to pan. Press <b>F</b> anytime to toggle fullscreen view.
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const CFG = window.BotanicalFX.CONFIG;
+
+    const MODELS = [
+      {
+        id: 'anthurium_hybrid',
+        label: 'Anthurium Hybrid',
+        site: 'Site 01 · Sukamantri, Bogor',
+        file: 'assets/models/anthurium_hybrid.glb',
+        desc: 'Signature selective-bred Anthurium hybrid cultivated inside the climate-controlled Sukamantri greenhouse using fermented planting media.',
+        tags: ['Ornamental', 'Site 01', 'Pot Ø 8–30 cm'],
+        notes: [
+          'Only ~10 standout plants per batch are selected for bullate leaf texture, crisp silver venation, and red sinus traits.',
+          'Grown in fermented pakis (fern), andam, rice husk, and cocopeat with antifungal and slow-release Dekastar fertilizer.',
+          'Unreleased crosses such as SKG × Mocang draw ~Rp1,500,000 locally and roughly double when launched abroad.'
+        ],
+        cam: [0.85, 0.56, 0.92], target: [0, 0.28, 0]
+      },
+      {
+        id: 'hoya_plant',
+        label: 'Hoya (Trailing)',
+        site: 'Site 01 · Sukamantri, Bogor',
+        file: 'assets/models/hoya_plant.glb',
+        desc: 'Trailing ornamental Hoya cultivated alongside Anthurium hybrids for collector markets and recurring B2B interior plant rental.',
+        tags: ['Ornamental', 'Site 01', 'B2B Rental'],
+        notes: [
+          'Part of Muhammad Sofyan’s indoor ornamental lineup maintained with scheduled misting and grow-light cycles.',
+          'Supports monthly corporate rotation (banks, malls, and offices) at Rp40,000 rental vs. Rp50,000 outright sale.',
+          'Export orders to China, the US, and the Philippines are shipped via proxy exporters (jastip) using clean media swaps.'
+        ],
+        cam: [0.78, 0.44, 0.86], target: [0, 0.14, 0]
+      },
+      {
+        id: 'landscape_shrub_polybag',
+        label: 'Ornamental Shrub (Polybag)',
+        site: 'Site 02 · Tamansari, Bogor',
+        file: 'assets/models/landscape_shrub_polybag.glb',
+        desc: 'Mass-produced outdoor landscape shrub grown in black polybags by the Tamansari farmers’ association (Paguyuban).',
+        tags: ['Landscape', 'Site 02', 'Wholesale'],
+        notes: [
+          'Grown in a 1:5 soil-to-rice-husk blend enriched with chicken manure and propagated via self-cuttings (stek).',
+          'Wholesale pricing ranges from Rp1,700–2,000 per polybag (minimum order around ±500 units).',
+          'Part of 40+ outdoor species supporting roughly 80% of surrounding village household income.'
+        ],
+        cam: [1.02, 0.64, 1.08], target: [0, 0.34, 0]
+      },
+      {
+        id: 'landscape_tree_balled',
+        label: 'Balled Mature Tree',
+        site: 'Site 02 · Tamansari, Bogor',
+        file: 'assets/models/landscape_tree_balled.glb',
+        desc: 'Mature tropical landscape tree conditioned through root balling and holding (tampungan) prior to Jabodetabek project delivery.',
+        tags: ['Landscape', 'Site 02', 'Tampungan'],
+        notes: [
+          'Requires ~1 month of root balling keeping 2–3 main roots wrapped in burlap, followed by 5–10 months of holding.',
+          'Typical mature tree price is ~Rp10,000,000 (excluding teak), plus min. Rp2,000,000 for digging and transport.',
+          'For export shipments, soil media is replaced with cocopeat or sphagnum moss to meet quarantine requirements.'
+        ],
+        cam: [2.55, 1.50, 2.75], target: [0, 1.05, 0]
+      },
+      {
+        id: 'greenhouse_celdek_cutaway',
+        label: 'CELdek Greenhouse',
+        site: 'Site 01 · Sukamantri, Bogor',
+        file: 'assets/models/greenhouse_celdek_cutaway.glb',
+        desc: 'Cutaway overview of the evaporative cooling greenhouse system at Sukamantri integrating CELdek pads, exhaust fans, grow lights, and misting.',
+        tags: ['Smart Facility', 'Site 01', 'CELdek Cooling'],
+        notes: [
+          'Evaporative CELdek cooling pads paired with dual exhaust fans lower irrigation frequency to once every 2–4 weeks.',
+          'Supplemental LED grow lights run from 09:00 to 17:00 alongside overhead misting to stabilize humidity.',
+          'Represents the 1st-sector production core enabling high-value breeding and consistent grading.'
+        ],
+        cam: [6.5, 3.8, 7.1], target: [0, 1.35, 0]
+      }
+    ];
+
+    const fxState = {
+      noise: true, bump: true, rough: true, ao: true,
+      shadow: true, sss: true, reflect: true, fresnel: true,
+      fog: true, bloom: true, aces: true, grading: true
+    };
+
+    let autoOrbit = true, darkMode = false;
+    let currentModel = null, currentSpec = MODELS[0];
+    let savedMaterials = [];
+
+    const canvas = document.getElementById('gl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = CFG.aces.exposureLight;
+
+    const scene = new THREE.Scene();
+    const bgLight = new THREE.Color(0xE8EEF6);
+    const bgDark = new THREE.Color(0x0E1624);
+    scene.background = bgLight.clone();
+    scene.fog = new THREE.FogExp2(0xE8EEF6, CFG.fog.density);
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 60);
+    camera.position.set(...currentSpec.cam);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 0.75;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 0.35;
+    controls.maxDistance = 22;
+    controls.target.set(...currentSpec.target);
+
+    const hemi = new THREE.HemisphereLight(0xeef5ff, 0x7e8f7e, CFG.ao.hemiIntensity);
+    scene.add(hemi);
+
+    const keyPos = new THREE.Vector3(3.4, 5.2, 3.6);
+    const key = new THREE.DirectionalLight(0xfff6e8, 1.48);
+    key.position.copy(keyPos);
+    key.castShadow = true;
+    key.shadow.mapSize.set(CFG.shadow.mapSize, CFG.shadow.mapSize);
+    key.shadow.camera.near = 0.5;
+    key.shadow.camera.far = 16;
+    const f = CFG.shadow.frustum;
+    key.shadow.camera.left = -f; key.shadow.camera.right = f;
+    key.shadow.camera.top = f; key.shadow.camera.bottom = -f;
+    key.shadow.bias = CFG.shadow.bias;
+    key.shadow.normalBias = CFG.shadow.normalBias;
+    key.shadow.radius = CFG.shadow.radius;
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0xd9f0d8, 0.72);
+    rim.position.set(-3.2, 2.5, -3.2);
+    scene.add(rim);
+
+    const reflector = new THREE.Reflector(new THREE.CircleGeometry(7.5, 64), {
+      clipBias: 0.003,
+      textureWidth: 512,
+      textureHeight: 512,
+      color: CFG.reflection.mirrorColor,
+    });
+    reflector.rotation.x = -Math.PI / 2;
+    reflector.position.y = -0.003;
+    scene.add(reflector);
+
+    const floorCover = new THREE.Mesh(
+      new THREE.CircleGeometry(8.2, 64),
+      new THREE.MeshStandardMaterial({
+        color: 0xeef3f9, roughness: 0.34, metalness: 0.05,
+        transparent: true, opacity: CFG.reflection.floorOpacity
+      })
+    );
+    floorCover.rotation.x = -Math.PI / 2;
+    floorCover.receiveShadow = true;
+    scene.add(floorCover);
+
+    const composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    const bloomPass = new THREE.UnrealBloomPass(
+      new THREE.Vector2(1280, 720),
+      CFG.bloom.strength,
+      CFG.bloom.radius,
+      CFG.bloom.threshold
+    );
+    composer.addPass(bloomPass);
+
+    function resize() {
+      const stage = renderer.domElement.parentElement;
+      const w = stage.clientWidth || 1200;
+      const h = stage.clientHeight || 720;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function applyFXState() {
+      renderer.shadowMap.enabled = fxState.shadow;
+      key.castShadow = fxState.shadow;
+      hemi.intensity = darkMode ? 0.50 : CFG.ao.hemiIntensity;
+      reflector.visible = fxState.reflect;
+      floorCover.material.opacity = darkMode ? 0.72 : CFG.reflection.floorOpacity;
+      scene.fog.density = currentSpec.id === 'greenhouse_celdek_cutaway' ? 0.022 : CFG.fog.density;
+      const sf = currentSpec.id === 'greenhouse_celdek_cutaway' ? 5.6 : CFG.shadow.frustum;
+      key.shadow.camera.left = -sf; key.shadow.camera.right = sf;
+      key.shadow.camera.top = sf; key.shadow.camera.bottom = -sf;
+      key.shadow.camera.updateProjectionMatrix();
+      bloomPass.enabled = fxState.bloom;
+      bloomPass.threshold = CFG.bloom.threshold;
+      bloomPass.strength = currentSpec.id === 'greenhouse_celdek_cutaway' ? CFG.bloom.greenhouseStrength : CFG.bloom.strength;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = darkMode ? CFG.aces.exposureDark : CFG.aces.exposureLight;
+
+      window.BotanicalFX.updatePatchedUniforms(savedMaterials, CFG, fxState);
+    }
+
+    const loader = new THREE.GLTFLoader();
+    function loadModel(spec) {
+      currentSpec = spec;
+      document.getElementById('loading').style.display = 'flex';
+      document.getElementById('mTitle').textContent = spec.label;
+      document.getElementById('mDesc').textContent = spec.desc;
+      document.getElementById('siteBadge').textContent = spec.site;
+      document.getElementById('mTags').innerHTML = spec.tags.map(t => `<span class="tag">${t}</span>`).join('');
+      document.getElementById('mNotes').innerHTML = spec.notes.map(n => `<li>${n}</li>`).join('');
+      document.querySelectorAll('#modelButtons .pill').forEach(b => b.classList.toggle('active', b.dataset.id === spec.id));
+
+      loader.load(spec.file + '?v=' + Date.now(), (gltf) => {
+        if (currentModel) {
+          scene.remove(currentModel);
+          window.BotanicalFX.disposeModel(currentModel);
+        }
+        currentModel = gltf.scene;
+        savedMaterials = [];
+
+        currentModel.traverse((node) => {
+          if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            mats.forEach((m) => {
+              const meta = window.BotanicalFX.classifyMaterial(m.name);
+              const entry = {
+                mat: m,
+                meta,
+                origNormalScale: m.normalScale ? m.normalScale.x : 1.0,
+                origRoughMap: m.roughnessMap || null,
+                origRoughness: typeof m.roughness === 'number' ? m.roughness : 0.5,
+              };
+              savedMaterials.push(entry);
+              window.BotanicalFX.patchBotanicalMaterial(m, meta, CFG, fxState, keyPos);
+            });
+          }
+        });
+
+        scene.add(currentModel);
+        camera.position.set(...spec.cam);
+        controls.target.set(...spec.target);
+        controls.update();
+        applyFXState();
+        document.getElementById('loading').style.display = 'none';
+      }, undefined, (err) => {
+        console.error(err);
+        document.getElementById('loading').textContent = 'Unable to load asset.';
+      });
+    }
+
+    const btnRow = document.getElementById('modelButtons');
+    MODELS.forEach((m) => {
+      const b = document.createElement('button');
+      b.className = 'pill';
+      b.textContent = m.label;
+      b.dataset.id = m.id;
+      b.onclick = () => loadModel(m);
+      btnRow.appendChild(b);
+    });
+
+    document.getElementById('btnAuto').onclick = (e) => {
+      autoOrbit = !autoOrbit;
+      e.target.textContent = `Auto-Orbit: ${autoOrbit ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('primary', autoOrbit);
+    };
+    document.getElementById('btnReset').onclick = () => {
+      camera.position.set(...currentSpec.cam);
+      controls.target.set(...currentSpec.target);
+      controls.update();
+    };
+    document.getElementById('btnTheme').onclick = (e) => {
+      darkMode = !darkMode;
+      scene.background = (darkMode ? bgDark : bgLight).clone();
+      scene.fog.color.copy(scene.background);
+      floorCover.material.color.set(darkMode ? 0x162236 : 0xeef3f9);
+      e.target.textContent = `Backdrop: ${darkMode ? 'Dark' : 'Light'}`;
+      applyFXState();
+    };
+
+    const btnFull = document.getElementById('btnFull');
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        (document.documentElement.requestFullscreen?.() || Promise.resolve()).catch(() => {});
+      } else {
+        (document.exitFullscreen?.() || Promise.resolve()).catch(() => {});
+      }
+    }
+    btnFull.onclick = toggleFullscreen;
+    document.addEventListener('fullscreenchange', () => {
+      btnFull.textContent = document.fullscreenElement ? '⤢ Exit Fullscreen (F)' : '⛶ Fullscreen (F)';
+      resize();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (currentModel) window.BotanicalFX.disposeModel(currentModel);
+      renderer.dispose();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const reqModel = MODELS.find(m => m.id === params.get('model'));
+    if (params.get('dark') === '1') document.getElementById('btnTheme').click();
+    if (params.get('auto') === '0') document.getElementById('btnAuto').click();
+    loadModel(reqModel || MODELS[0]);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (autoOrbit && currentModel) currentModel.rotation.y += 0.0018;
+      controls.update();
+      composer.render();
+    }
+    animate();
+  </script>
+</body>
+</html>
