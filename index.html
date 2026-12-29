@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Team 2 GNU × IPB — West Java 6th Industry Field Survey</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,18 +30,20 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #0F172A; font-family: var(--font-body); color: var(--ink);
-      user-select: none;
+      background: #0E1726; font-family: var(--font-body); color: var(--ink);
+      user-select: none; touch-action: manipulation; overscroll-behavior: none;
     }
     #viewport {
-      position: relative; width: 100vw; height: 100vh;
-      display: flex; align-items: center; justify-content: center;
-      background: #0E1726;
+      position: fixed; inset: 0;
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; background: #0E1726;
     }
     #stage {
-      position: relative; width: 1920px; height: 1080px;
+      position: absolute; left: 50%; top: 50%;
+      width: 1920px; height: 1080px;
       background: #FFFFFF; overflow: hidden;
       transform-origin: center center;
+      will-change: transform;
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
     }
 
@@ -151,7 +153,7 @@
       background: radial-gradient(circle at 50% 34%, #FCFDFB 0%, #EAF0F8 68%, #D6E1F0 100%);
       border: 1.5px solid var(--line); z-index: 4;
     }
-    .model3d-slot canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .model3d-slot canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
     .model3d-slot canvas:active { cursor: grabbing; }
     .model3d-label {
       position: absolute; top: 14px; left: 16px; pointer-events: none;
@@ -201,8 +203,10 @@
 
     /* Bottom Navigation HUD */
     #hud {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      left: 50%; transform: translateX(-50%);
       z-index: 99; display: flex; align-items: center; gap: 10px;
+      white-space: nowrap; max-width: calc(100vw - 16px);
       background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
       color: #FFFFFF; padding: 5px 13px; border-radius: 999px;
       font-family: var(--font-mono); font-size: 12px; border: 1px solid rgba(255,255,255,0.16);
@@ -211,8 +215,25 @@
     #hud button {
       background: rgba(255,255,255,0.14); color: #FFFFFF; border: none;
       border-radius: 999px; padding: 4px 11px; cursor: pointer; font-weight: 600;
+      -webkit-tap-highlight-color: transparent;
     }
     #hud button:hover { background: var(--ipb-gold); color: #0F172A; }
+    #rotBtn { display: none; }
+    @media (pointer: coarse), (max-width: 900px) {
+      #rotBtn { display: inline-flex; align-items: center; justify-content: center; }
+    }
+    @media (max-width: 640px) {
+      #hud { gap: 6px; padding: 4px 9px; font-size: 11.5px; }
+      #hud button { padding: 4px 9px; }
+      #progressTrack { display: none; }
+    }
+    body.rotated-fs #hud {
+      bottom: auto;
+      left: calc(24px + env(safe-area-inset-left, 0px));
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
+      max-width: calc(100dvh - 24px);
+    }
     #progressTrack { width: 120px; height: 4px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; }
     #progressBar { height: 100%; width: 8%; background: var(--ipb-gold); transition: width 0.35s ease; }
 
@@ -985,6 +1006,7 @@
     <span id="counter">1 / 13</span>
     <div id="progressTrack"><div id="progressBar"></div></div>
     <button id="nextBtn">Next →</button>
+    <button id="rotBtn" title="Rotate 90°">↻</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶ Full</button>
   </div>
 
@@ -996,13 +1018,54 @@
     const instantMode = params.get('instant') === '1';
     if (instantMode) document.body.classList.add('instant-mode');
 
-    function scaleStage() {
-      const stage = document.getElementById('stage');
-      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      stage.style.transform = `scale(${s})`;
+    const isMobile = () => (
+      window.matchMedia('(pointer: coarse)').matches ||
+      Math.min(window.screen.width || 1920, window.screen.height || 1080) <= 900
+    );
+
+    const viewportEl = document.getElementById('viewport');
+    const stageEl = document.getElementById('stage');
+    const fsBtn = document.getElementById('fsBtn');
+    const rotBtn = document.getElementById('rotBtn');
+    let pseudoFs = false;
+
+    function getViewportSize() {
+      const vv = window.visualViewport;
+      const vw = Math.round((vv && vv.width) ? vv.width : window.innerWidth);
+      const vh = Math.round((vv && vv.height) ? vv.height : window.innerHeight);
+      return { vw: Math.max(1, vw), vh: Math.max(1, vh) };
     }
-    window.addEventListener('resize', scaleStage);
-    scaleStage();
+
+    function scaleStage() {
+      const { vw, vh } = getViewportSize();
+      viewportEl.style.width = `${vw}px`;
+      viewportEl.style.height = `${vh}px`;
+      if (document.body.classList.contains('rotated-fs')) {
+        const s = Math.min(vh / 1920, vw / 1080);
+        stageEl.style.transform = `translate(-50%, -50%) rotate(90deg) scale(${s})`;
+      } else {
+        const s = Math.min(vw / 1920, vh / 1080);
+        stageEl.style.transform = `translate(-50%, -50%) scale(${s})`;
+      }
+    }
+
+    let scaleTimers = [];
+    function scheduleScale() {
+      scaleTimers.forEach((id) => clearTimeout(id));
+      scaleTimers = [];
+      scaleStage();
+      requestAnimationFrame(scaleStage);
+      scaleTimers.push(setTimeout(scaleStage, 150));
+      scaleTimers.push(setTimeout(scaleStage, 380));
+    }
+
+    window.addEventListener('resize', scheduleScale);
+    window.addEventListener('orientationchange', scheduleScale);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleScale);
+      window.visualViewport.addEventListener('scroll', scheduleScale);
+    }
+    scheduleScale();
 
     // ------------------------------------------------------------------
     // Interactive 3D Viewer
@@ -1032,6 +1095,7 @@
 
       const canvas = document.createElement('canvas');
       canvas.addEventListener('pointerdown', (e) => e.stopPropagation());
+      canvas.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
       canvas.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
       slot.insertBefore(canvas, poster);
 
@@ -1045,7 +1109,7 @@
       } catch (e) {
         return;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2));
       renderer.setSize(W, H, false);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1184,19 +1248,116 @@
       if (current > 0) showSlide(current - 1);
     }
 
-    const fsBtn = document.getElementById('fsBtn');
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        (document.documentElement.requestFullscreen?.() || Promise.resolve()).catch(() => {});
+    function getNativeFullscreenEl() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function syncFsLabel() {
+      const active = Boolean(getNativeFullscreenEl() || pseudoFs || document.body.classList.contains('rotated-fs'));
+      fsBtn.textContent = active ? '⤢ Exit' : '⛶ Full';
+    }
+
+    function enterFullscreen() {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const res = req.call(el);
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (e) {}
       } else {
-        (document.exitFullscreen?.() || Promise.resolve()).catch(() => {});
+        pseudoFs = true;
+      }
+      if (isMobile()) {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+        setTimeout(() => {
+          const { vw, vh } = getViewportSize();
+          if (vh > vw) {
+            document.body.classList.add('rotated-fs');
+            pseudoFs = true;
+          }
+          syncFsLabel();
+          scheduleScale();
+        }, 220);
+      } else {
+        syncFsLabel();
+        scheduleScale();
       }
     }
+
+    function exitFullscreen() {
+      document.body.classList.remove('rotated-fs');
+      pseudoFs = false;
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        try { screen.orientation.unlock(); } catch (e) {}
+      }
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (getNativeFullscreenEl() && exitFn) {
+        try {
+          const res = exitFn.call(document);
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (e) {}
+      }
+      syncFsLabel();
+      scheduleScale();
+    }
+
+    function toggleFullscreen() {
+      if (getNativeFullscreenEl() || pseudoFs || document.body.classList.contains('rotated-fs')) {
+        exitFullscreen();
+      } else {
+        enterFullscreen();
+      }
+    }
+
+    function toggleRotate() {
+      document.body.classList.toggle('rotated-fs');
+      syncFsLabel();
+      scheduleScale();
+    }
+
     fsBtn.onclick = (e) => { e.stopPropagation(); toggleFullscreen(); };
-    document.addEventListener('fullscreenchange', () => {
-      fsBtn.textContent = document.fullscreenElement ? '⤢ Exit' : '⛶ Full';
-      scaleStage();
-    });
+    rotBtn.onclick = (e) => { e.stopPropagation(); toggleRotate(); };
+
+    function onFsChange() {
+      if (!getNativeFullscreenEl() && !pseudoFs) {
+        document.body.classList.remove('rotated-fs');
+      }
+      syncFsLabel();
+      scheduleScale();
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    // Touch swipe navigation on non-3D areas
+    let touchStartX = null;
+    let touchStartY = null;
+    viewportEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { touchStartX = null; touchStartY = null; return; }
+      if (e.target.closest('.model3d-slot, #hud')) { touchStartX = null; touchStartY = null; return; }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    viewportEl.addEventListener('touchend', (e) => {
+      if (touchStartX === null || touchStartY === null || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      if (document.body.classList.contains('rotated-fs')) {
+        if (Math.abs(dy) > 50 && Math.abs(dx) < 60) {
+          if (dy < 0) nextStepOrSlide();
+          else prevSlide();
+        }
+      } else {
+        if (Math.abs(dx) > 50 && Math.abs(dy) < 60) {
+          if (dx < 0) nextStepOrSlide();
+          else prevSlide();
+        }
+      }
+    }, { passive: true });
 
     document.getElementById('nextBtn').onclick = (e) => { e.stopPropagation(); nextStepOrSlide(); };
     document.getElementById('prevBtn').onclick = (e) => { e.stopPropagation(); prevSlide(); };
