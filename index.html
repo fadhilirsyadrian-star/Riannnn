@@ -43,7 +43,6 @@
       width: 1920px; height: 1080px;
       background: #FFFFFF; overflow: hidden;
       transform-origin: center center;
-      will-change: transform;
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
     }
 
@@ -57,10 +56,11 @@
 
     /* Official IPB Formal Chrome */
     .slide {
-      position: absolute; inset: 0; opacity: 0; visibility: hidden;
+      position: absolute; inset: 0; display: none;
       pointer-events: none; background: #FFFFFF;
+      contain: layout style;
     }
-    .slide.active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; }
+    .slide.active { display: block; pointer-events: auto; z-index: 2; }
 
     .ipb-wave-left {
       position: absolute; top: 0; left: 0; width: 64px; height: 1080px; z-index: 3; pointer-events: none;
@@ -721,30 +721,67 @@
     scheduleScale();
 
     // ------------------------------------------------------------------
-    // Interactive 3D Viewer
+    // Interactive 3D Viewer (with full WebGL mount/unmount for mobile stability)
     // ------------------------------------------------------------------
     const activeViewers = new Map();
 
-    function mount3DSlot(slot) {
-      if (activeViewers.has(slot)) {
-        activeViewers.get(slot).resume();
-        return;
+    function disposeObject3D(root) {
+      if (!root) return;
+      root.traverse((obj) => {
+        if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            for (const key in m) {
+              const val = m[key];
+              if (val && typeof val === 'object' && typeof val.dispose === 'function' && val.isTexture) {
+                val.dispose();
+              }
+            }
+            if (typeof m.dispose === 'function') m.dispose();
+          });
+        }
+      });
+    }
+
+    function unmount3DSlot(slot) {
+      const handle = activeViewers.get(slot);
+      if (handle) {
+        activeViewers.delete(slot);
+        handle.unmount();
       }
+    }
+
+    function mount3DSlot(slot) {
+      if (activeViewers.has(slot)) return;
+
       const url = slot.dataset.model;
       const posterUrl = slot.dataset.poster;
       const camArr = (slot.dataset.cam || '0.9,0.55,0.95').split(',').map(Number);
       const tgtArr = (slot.dataset.target || '0,0.3,0').split(',').map(Number);
 
-      const poster = document.createElement('img');
-      poster.src = posterUrl;
-      poster.className = 'model3d-poster';
-      slot.appendChild(poster);
+      delete slot.dataset.loaded;
 
-      const ctrlBar = document.createElement('div');
-      ctrlBar.className = 'model3d-ctrl';
-      ctrlBar.innerHTML = `<button data-act="orbit">Orbit</button><button data-act="reset">Reset</button>`;
-      ctrlBar.addEventListener('click', (e) => e.stopPropagation());
-      slot.appendChild(ctrlBar);
+      let poster = slot.querySelector('.model3d-poster');
+      if (!poster) {
+        poster = document.createElement('img');
+        poster.src = posterUrl;
+        poster.className = 'model3d-poster';
+        slot.appendChild(poster);
+      }
+      poster.style.opacity = '1';
+
+      let ctrlBar = slot.querySelector('.model3d-ctrl');
+      if (!ctrlBar) {
+        ctrlBar = document.createElement('div');
+        ctrlBar.className = 'model3d-ctrl';
+        ctrlBar.innerHTML = `<button data-act="orbit">Orbit</button><button data-act="reset">Reset</button>`;
+        ctrlBar.addEventListener('click', (e) => e.stopPropagation());
+        slot.appendChild(ctrlBar);
+      }
 
       const canvas = document.createElement('canvas');
       canvas.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -752,20 +789,35 @@
       canvas.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
       slot.insertBefore(canvas, poster);
 
+      const mobile = isMobile();
       const rect = slot.getBoundingClientRect();
-      const W = Math.max(320, Math.round(slot.offsetWidth || rect.width || 500));
-      const H = Math.max(260, Math.round(slot.offsetHeight || rect.height || 400));
+      let W = Math.max(320, Math.round(slot.offsetWidth || rect.width || 500));
+      let H = Math.max(260, Math.round(slot.offsetHeight || rect.height || 400));
+      if (mobile) {
+        const maxDim = Math.max(W, H);
+        if (maxDim > 640) {
+          const ratio = 640 / maxDim;
+          W = Math.max(240, Math.round(W * ratio));
+          H = Math.max(200, Math.round(H * ratio));
+        }
+      }
 
       let renderer;
       try {
-        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: true,
+          powerPreference: mobile ? 'default' : 'high-performance'
+        });
       } catch (e) {
+        canvas.remove();
         return;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2));
+      renderer.setPixelRatio(mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(W, H, false);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = !mobile;
+      if (!mobile) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.96;
@@ -786,7 +838,7 @@
       const cfg = window.BotanicalFX.CONFIG;
       const fxState = {
         noise: true, bump: true, rough: true, ao: true,
-        shadow: true, sss: true, reflect: false, fresnel: true,
+        shadow: !mobile, sss: true, reflect: false, fresnel: true,
         fog: false, bloom: false, aces: true, grading: true
       };
 
@@ -795,10 +847,12 @@
       const keyPos = new THREE.Vector3(3.4, 5.2, 3.6);
       const key = new THREE.DirectionalLight(0xfff6e8, 1.55);
       key.position.copy(keyPos);
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.bias = -0.0005;
-      key.shadow.normalBias = 0.02;
+      if (!mobile) {
+        key.castShadow = true;
+        key.shadow.mapSize.set(1024, 1024);
+        key.shadow.bias = -0.0005;
+        key.shadow.normalBias = 0.02;
+      }
       scene.add(key);
       const rim = new THREE.DirectionalLight(0xd9f0d8, 0.75);
       rim.position.set(-3.0, 2.2, -3.0);
@@ -809,12 +863,12 @@
         new THREE.ShadowMaterial({ opacity: 0.16 })
       );
       shadowFloor.rotation.x = -Math.PI / 2;
-      shadowFloor.receiveShadow = true;
+      shadowFloor.receiveShadow = !mobile;
       scene.add(shadowFloor);
 
       let model = null;
       let autoSpin = !instantMode;
-      let running = true;
+      let disposed = false;
       let rafId = null;
 
       ctrlBar.querySelector('[data-act="orbit"]').onclick = () => { autoSpin = !autoSpin; };
@@ -826,7 +880,7 @@
       };
 
       function tick() {
-        if (!running) return;
+        if (disposed) return;
         rafId = requestAnimationFrame(tick);
         if (autoSpin && model) model.rotation.y += 0.0018;
         controls.update();
@@ -835,11 +889,15 @@
 
       const loader = new THREE.GLTFLoader();
       loader.load(url, (gltf) => {
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
         model = gltf.scene;
         model.traverse((n) => {
           if (n.isMesh) {
-            n.castShadow = true;
-            n.receiveShadow = true;
+            n.castShadow = !mobile;
+            n.receiveShadow = !mobile;
             const mats = Array.isArray(n.material) ? n.material : [n.material];
             mats.forEach((m) => {
               const meta = window.BotanicalFX.classifyMaterial(m.name);
@@ -856,42 +914,62 @@
       tick();
 
       activeViewers.set(slot, {
-        pause() { running = false; if (rafId) cancelAnimationFrame(rafId); },
-        resume() { if (!running) { running = true; tick(); } }
+        unmount() {
+          if (disposed) return;
+          disposed = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+          try { controls.dispose(); } catch (e) {}
+          disposeObject3D(scene);
+          try {
+            if (renderer.renderLists && typeof renderer.renderLists.dispose === 'function') {
+              renderer.renderLists.dispose();
+            }
+            renderer.dispose();
+            const gl = renderer.getContext();
+            const loseExt = gl && gl.getExtension('WEBGL_lose_context');
+            if (loseExt) loseExt.loseContext();
+          } catch (e) {}
+          canvas.remove();
+          poster.style.opacity = '1';
+          delete slot.dataset.loaded;
+        }
       });
     }
 
     function showSlide(idx) {
       current = Math.max(0, Math.min(total - 1, idx));
+      // Pass 1: unmount all 3D contexts on inactive slides & hide them
       slides.forEach((s, i) => {
-        const isActive = i === current;
-        s.classList.toggle('active', isActive);
-        s.querySelectorAll('.model3d-slot').forEach((slot) => {
-          if (isActive) mount3DSlot(slot);
-          else if (activeViewers.has(slot)) activeViewers.get(slot).pause();
-        });
-        if (isActive) {
-          s.querySelectorAll('.step-item').forEach((el) => {
-            if (instantMode) el.classList.add('revealed');
-            else el.classList.remove('revealed');
-          });
-          if (!instantMode && typeof gsap !== 'undefined') {
-            if (s.classList.contains('slide-canva')) {
-              gsap.fromTo(s.querySelectorAll('.anim-in'),
-                { opacity: 0, scale: 0.985 },
-                { opacity: 1, scale: 1, duration: 0.42, ease: 'power2.out', overwrite: true }
-              );
-            } else {
-              gsap.fromTo(s.querySelectorAll('.anim-in'),
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.55, stagger: 0.06, ease: 'power3.out', overwrite: true }
-              );
-            }
-          }
+        if (i !== current) {
+          s.querySelectorAll('.model3d-slot').forEach(unmount3DSlot);
+          s.classList.remove('active');
         }
       });
+      // Pass 2: activate target slide, mount its 3D slots, and animate cleanly
+      const activeSlide = slides[current];
+      activeSlide.classList.add('active');
+      activeSlide.querySelectorAll('.model3d-slot').forEach(mount3DSlot);
+      activeSlide.querySelectorAll('.step-item').forEach((el) => {
+        if (instantMode) el.classList.add('revealed');
+        else el.classList.remove('revealed');
+      });
+      if (!instantMode && typeof gsap !== 'undefined') {
+        if (activeSlide.classList.contains('slide-canva')) {
+          gsap.fromTo(activeSlide.querySelectorAll('.anim-in'),
+            { opacity: 0 },
+            { opacity: 1, duration: 0.28, ease: 'power2.out', overwrite: true, clearProps: 'opacity,transform' }
+          );
+        } else {
+          gsap.fromTo(activeSlide.querySelectorAll('.anim-in'),
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 0.45, stagger: 0.05, ease: 'power3.out', overwrite: true, clearProps: 'transform' }
+          );
+        }
+      }
       document.getElementById('counter').textContent = `${current + 1} / ${total}`;
       document.getElementById('progressBar').style.width = `${((current + 1) / total) * 100}%`;
+      requestAnimationFrame(scaleStage);
     }
 
     function nextStepOrSlide() {
