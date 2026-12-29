@@ -689,6 +689,10 @@
       const { vw, vh } = getViewportSize();
       viewportEl.style.width = `${vw}px`;
       viewportEl.style.height = `${vh}px`;
+      if (vw > vh && document.body.classList.contains('rotated-fs')) {
+        document.body.classList.remove('rotated-fs');
+        if (typeof syncFsLabel === 'function') syncFsLabel();
+      }
       if (document.body.classList.contains('rotated-fs')) {
         const s = Math.min(vh / 1920, vw / 1080);
         stageEl.style.transform = `translate(-50%, -50%) rotate(90deg) scale(${s})`;
