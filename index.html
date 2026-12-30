@@ -244,6 +244,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     #hud button:hover { background: var(--ipb-gold); color: #0F172A; }
+    #jump21Btn { background: rgba(242, 183, 5, 0.22); color: #FDE68A; }
     #rotBtn { display: none; }
     @media (pointer: coarse), (max-width: 900px) {
       #rotBtn { display: inline-flex; align-items: center; justify-content: center; }
@@ -674,6 +675,7 @@
     <span id="counter">1 / 25</span>
     <div id="progressTrack"><div id="progressBar"></div></div>
     <button id="nextBtn">Next →</button>
+    <button id="jump21Btn" title="Skip to Slide 21 (Shortcut: L / Shift+→)">⏭ 21</button>
     <button id="rotBtn" title="Rotate 90°">↻</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶ Full</button>
   </div>
@@ -1005,6 +1007,10 @@
       if (current > 0) showSlide(current - 1);
     }
 
+    function jumpToSlide(num) {
+      showSlide(Math.max(1, Math.min(total, num)) - 1);
+    }
+
     function getNativeFullscreenEl() {
       return document.fullscreenElement || document.webkitFullscreenElement || null;
     }
@@ -1118,10 +1124,40 @@
 
     document.getElementById('nextBtn').onclick = (e) => { e.stopPropagation(); nextStepOrSlide(); };
     document.getElementById('prevBtn').onclick = (e) => { e.stopPropagation(); prevSlide(); };
+    document.getElementById('jump21Btn').onclick = (e) => { e.stopPropagation(); jumpToSlide(21); };
+
+    let jumpBuf = '';
+    let jumpTimer = null;
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextStepOrSlide(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
-      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'ArrowRight' && e.shiftKey) {
+        e.preventDefault();
+        jumpToSlide(21);
+      } else if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        nextStepOrSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        } else if (e.key === 'l' || e.key === 'L') {
+          e.preventDefault();
+          jumpToSlide(21);
+        } else if (e.key >= '0' && e.key <= '9') {
+          jumpBuf += e.key;
+          clearTimeout(jumpTimer);
+          jumpTimer = setTimeout(() => { jumpBuf = ''; }, 1500);
+        } else if (e.key === 'Enter' && jumpBuf) {
+          e.preventDefault();
+          const targetNum = parseInt(jumpBuf, 10);
+          jumpBuf = '';
+          clearTimeout(jumpTimer);
+          if (targetNum >= 1 && targetNum <= total) jumpToSlide(targetNum);
+        }
+      }
     });
 
     const startSlide = Math.max(1, Math.min(total, parseInt(params.get('slide') || '1', 10)));
