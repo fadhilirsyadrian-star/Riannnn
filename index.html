@@ -244,14 +244,15 @@
       -webkit-tap-highlight-color: transparent;
     }
     #hud button:hover { background: var(--ipb-gold); color: #0F172A; }
-    #jump21Btn { background: rgba(242, 183, 5, 0.22); color: #FDE68A; }
+    #jump21Btn, #jump22Btn, #jump23Btn { background: rgba(242, 183, 5, 0.22); color: #FDE68A; }
     #rotBtn { display: none; }
     @media (pointer: coarse), (max-width: 900px) {
       #rotBtn { display: inline-flex; align-items: center; justify-content: center; }
     }
     @media (max-width: 640px) {
-      #hud { gap: 6px; padding: 4px 9px; font-size: 11.5px; }
-      #hud button { padding: 4px 9px; }
+      #hud { gap: 4px; padding: 4px 7px; font-size: 10.5px; }
+      #hud button { padding: 4px 6px; }
+      .jump-ico { display: none; }
       #progressTrack { display: none; }
     }
     body.rotated-fs #hud {
@@ -675,7 +676,9 @@
     <span id="counter">1 / 25</span>
     <div id="progressTrack"><div id="progressBar"></div></div>
     <button id="nextBtn">Next →</button>
-    <button id="jump21Btn" title="Skip to Slide 21 (Shortcut: L / Shift+→)">⏭ 21</button>
+    <button id="jump21Btn" title="Skip to Slide 21 (Shortcut: L / Shift+→)"><span class="jump-ico">⏭ </span>21</button>
+    <button id="jump22Btn" title="Skip to Slide 22 (Shortcut: M)"><span class="jump-ico">⏭ </span>22</button>
+    <button id="jump23Btn" title="Skip to Slide 23 (Shortcut: C)"><span class="jump-ico">⏭ </span>23</button>
     <button id="rotBtn" title="Rotate 90°">↻</button>
     <button id="fsBtn" title="Fullscreen (F)">⛶ Full</button>
   </div>
@@ -1125,6 +1128,8 @@
     document.getElementById('nextBtn').onclick = (e) => { e.stopPropagation(); nextStepOrSlide(); };
     document.getElementById('prevBtn').onclick = (e) => { e.stopPropagation(); prevSlide(); };
     document.getElementById('jump21Btn').onclick = (e) => { e.stopPropagation(); jumpToSlide(21); };
+    document.getElementById('jump22Btn').onclick = (e) => { e.stopPropagation(); jumpToSlide(22); };
+    document.getElementById('jump23Btn').onclick = (e) => { e.stopPropagation(); jumpToSlide(23); };
 
     let jumpBuf = '';
     let jumpTimer = null;
@@ -1146,6 +1151,12 @@
         } else if (e.key === 'l' || e.key === 'L') {
           e.preventDefault();
           jumpToSlide(21);
+        } else if (e.key === 'm' || e.key === 'M') {
+          e.preventDefault();
+          jumpToSlide(22);
+        } else if (e.key === 'c' || e.key === 'C') {
+          e.preventDefault();
+          jumpToSlide(23);
         } else if (e.key >= '0' && e.key <= '9') {
           jumpBuf += e.key;
           clearTimeout(jumpTimer);
