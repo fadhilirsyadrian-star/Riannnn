@@ -69,10 +69,28 @@
       position: absolute; top: 0; right: 0; width: 64px; height: 1080px; z-index: 3; pointer-events: none;
     }
     .ipb-header-logo {
-      position: absolute; top: 34px; right: 56px; z-index: 5;
+      position: absolute; top: 30px; right: 56px; z-index: 5;
       display: flex; align-items: center; gap: 14px;
     }
-    .ipb-header-logo img { height: 52px; width: auto; }
+    .ipb-header-logo img { height: 48px; width: auto; }
+    .brand-logos-bar {
+      display: inline-flex; align-items: center; gap: 14px;
+    }
+    .brand-logos-bar img { height: 46px; width: auto; display: block; object-fit: contain; }
+    .brand-logos-bar img.logo-ipb { height: 40px; }
+    .brand-logos-bar .logo-sep {
+      width: 1px; height: 28px; background: rgba(15, 23, 42, 0.16);
+    }
+    .canva-brand-overlay {
+      position: absolute; z-index: 6; pointer-events: none;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      padding: 8px 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+      display: inline-flex; align-items: center;
+    }
+    .canva-brand-overlay .brand-logos-bar img { height: 42px; }
+    .canva-brand-overlay .brand-logos-bar img.logo-ipb { height: 36px; }
     .slide-kicker {
       position: absolute; top: 44px; left: 96px; z-index: 4;
       font-family: var(--font-mono); font-size: 16px; font-weight: 600;
@@ -83,7 +101,7 @@
       content: ""; width: 28px; height: 3px; background: var(--ipb-gold); display: inline-block;
     }
     .slide-title {
-      position: absolute; top: 76px; left: 96px; right: 240px; z-index: 4;
+      position: absolute; top: 76px; left: 96px; right: 340px; z-index: 4;
       font-family: var(--font-head); font-size: 56px; font-weight: 400;
       line-height: 1.06; color: var(--ink);
     }
@@ -264,8 +282,8 @@
           <div class="photo-cap" style="padding:20px 32px;font-size:17.5px;">Anthurium Greenhouse · Sukamantri, Bogor · Dec 6, 2026</div>
         </div>
 
-        <div style="position:absolute;top:52px;left:692px;right:72px;display:flex;align-items:center;justify-content:space-between;">
-          <img src="assets/brand/ipb_logo.png" alt="IPB University" style="height:68px;" />
+        <div style="position:absolute;top:46px;left:692px;right:72px;display:flex;align-items:center;justify-content:space-between;">
+          <div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div>
           <span class="badge" style="margin-bottom:0;">GNU LUPIC × IPB Smart Agriculture</span>
         </div>
 
@@ -303,7 +321,7 @@
       <!-- SLIDE 2: PROJECT BACKGROUND, OBJECTIVES & 6TH INDUSTRY (RAYHAN) -->
       <section class="slide" data-slide="2">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_1)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 01 · Project Background & 6th Industry</div>
         <h2 class="slide-title">Background, Objectives & <em>1st × 2nd × 3rd = 6th</em></h2>
 
@@ -364,7 +382,7 @@
       <!-- SLIDE 3: SITE 01 – SUKAMANTRI (MUHAMMAD SOFYAN) (RAYHAN) -->
       <section class="slide" data-slide="3">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_2)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 01 · Field Case Study 01 · Sukamantri</div>
         <h2 class="slide-title">Site 01 – Sukamantri: <em>Muhammad Sofyan</em></h2>
 
@@ -407,7 +425,7 @@
       <!-- SLIDE 4: GREENHOUSE TECH, BREEDING & PRODUCTION (RAYHAN) -->
       <section class="slide" data-slide="4">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_3)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 01 · Site 01 Tech, Breeding & Business</div>
         <h2 class="slide-title">Greenhouse Tech, <em>Plant Breeding</em> & Business</h2>
 
@@ -467,7 +485,7 @@
       <!-- SLIDE 8: COMPARATIVE ANALYSIS (FADHIL) -->
       <section class="slide" data-slide="8">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_4)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 03 · Cross-Case Comparison</div>
         <h2 class="slide-title">Comparative Analysis: <em>Sukamantri vs. Tamansari</em></h2>
 
@@ -526,7 +544,7 @@
       <!-- SLIDE 9: KEY FINDINGS AND CHALLENGES (FADHIL) -->
       <section class="slide" data-slide="9">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_5" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_5)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 03 · Synthesis of Key Findings</div>
         <h2 class="slide-title">Key Findings & <em>Critical Challenges</em></h2>
 
@@ -590,7 +608,7 @@
       <!-- SLIDE 10: CUSTOMIZED ACTIVITY – BOGOR PLANT PASSPORT (FADHIL) -->
       <section class="slide" data-slide="10">
         <svg class="ipb-wave-left" viewBox="0 0 64 1080" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ipbGradL_6" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1D357E"/><stop offset="52%" stop-color="#1E408E"/><stop offset="100%" stop-color="#2F5BB7"/></linearGradient></defs><path d="M0,0 L42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L0,1080 Z" fill="url(#ipbGradL_6)"/><path d="M42,0 C28,220 56,360 36,560 C18,740 52,890 34,1080 L41,1080 C60,890 25,740 43,560 C63,360 35,220 49,0 Z" fill="#F2B705" opacity="0.92"/><path d="M49,0 C35,220 63,360 43,560 C25,740 60,890 41,1080 L46,1080 C64,890 30,740 48,560 C66,360 40,220 54,0 Z" fill="#2F5BB7" opacity="0.22"/></svg>
-        <div class="ipb-header-logo"><img src="assets/brand/ipb_logo.png" alt="IPB" /></div>
+        <div class="ipb-header-logo"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div>
         <div class="slide-kicker">Part 03 · Customized Activity & Trust Solution</div>
         <h2 class="slide-title">Customized Activity: <em>Bogor Plant Passport</em></h2>
 
@@ -631,7 +649,7 @@
       </section>
 
       <!-- SLIDES 11-25: JEONG EUNYOUNG (CANVA EXPORT) -->
-      <section class="slide slide-canva" data-slide="11"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_27.webp" alt="Eunyoung Slide 27" /></section>
+      <section class="slide slide-canva" data-slide="11"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_27.webp" alt="Eunyoung Slide 27" /><div class="canva-brand-overlay anim-in" style="left:56px;top:36px;"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div></section>
       <section class="slide slide-canva" data-slide="12"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_28.webp" alt="Eunyoung Slide 28" /></section>
       <section class="slide slide-canva" data-slide="13"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_29.webp" alt="Eunyoung Slide 29" /></section>
       <section class="slide slide-canva" data-slide="14"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_30.webp" alt="Eunyoung Slide 30" /></section>
@@ -641,11 +659,11 @@
       <section class="slide slide-canva" data-slide="18"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_34.webp" alt="Eunyoung Slide 34" /></section>
       <section class="slide slide-canva" data-slide="19"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_35.webp" alt="Eunyoung Slide 35" /></section>
       <section class="slide slide-canva" data-slide="20"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_36.webp" alt="Eunyoung Slide 36" /></section>
-      <section class="slide slide-canva" data-slide="21"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_37.webp" alt="Eunyoung Slide 37" /></section>
+      <section class="slide slide-canva" data-slide="21"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_37.webp" alt="Eunyoung Slide 37" /><div class="canva-brand-overlay anim-in" style="left:56px;top:36px;"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div></section>
       <section class="slide slide-canva" data-slide="22"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_38.webp" alt="Eunyoung Slide 38" /></section>
       <section class="slide slide-canva" data-slide="23"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_39.webp" alt="Eunyoung Slide 39" /></section>
-      <section class="slide slide-canva" data-slide="24"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_42.webp" alt="Conclusion Slide 42" /></section>
-      <section class="slide slide-canva" data-slide="25"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_43.webp" alt="Closing Slide 43" /></section>
+      <section class="slide slide-canva" data-slide="24"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_42.webp" alt="Conclusion Slide 42" /><div class="canva-brand-overlay anim-in" style="left:128px;top:28px;"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div></section>
+      <section class="slide slide-canva" data-slide="25"><img class="canva-slide-img anim-in" src="assets/slides/eunyong_43.webp" alt="Closing Slide 43" /><div class="canva-brand-overlay anim-in" style="left:56px;top:36px;"><div class="brand-logos-bar"><img src="assets/brand/lupic_logo.png" alt="LUPIC" /><span class="logo-sep"></span><img src="assets/brand/gnu_logo.png" alt="GNU" /><span class="logo-sep"></span><img src="assets/brand/ipb_logo.png" class="logo-ipb" alt="IPB University" /></div></div></section>
 
     </div>
   </div>
